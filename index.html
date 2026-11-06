@@ -2093,8 +2093,27 @@
       const { data } = await sb.from('menus').select('*').eq('room', ROOM);
       historyMenus = data || [];
       historyMenus.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
-      selectedHistoryMenuId = null;
-      document.getElementById('history-menu-search').value = '';
+
+      // 重新整理（或資料重載）後，自動帶入「目前啟用中」菜單的名稱與店家資訊，
+      // 不需要再手動搜尋選一次。欄位內容一律以所選菜單為準。
+      const activeMenu = historyMenus.find(m => String(m.id) === String(currentActiveMenuId));
+      const searchEl = document.getElementById('history-menu-search');
+      const urlEl = document.getElementById('input-menu-image-url');
+      const thresholdEl = document.getElementById('input-delivery-threshold');
+      const orderEl = document.getElementById('input-order-info');
+      if (activeMenu) {
+        selectedHistoryMenuId = activeMenu.id;
+        searchEl.value = activeMenu.name;
+        urlEl.value = activeMenu.menu_image_url || '';
+        thresholdEl.value = activeMenu.delivery_threshold || '';
+        orderEl.value = activeMenu.order_info || '';
+      } else {
+        selectedHistoryMenuId = null;
+        searchEl.value = '';
+        urlEl.value = '';
+        thresholdEl.value = '';
+        orderEl.value = '';
+      }
     }
 
     function renderHistoryMenuOptions() {
