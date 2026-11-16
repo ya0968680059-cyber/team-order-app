@@ -1795,6 +1795,26 @@
       await showCustomAlert('預計結單時間已廣播！');
     }
 
+    // 歷史訂單保留天數（超過此天數的訂單會在「開啟新一團」時自動刪除）
+    const ORDER_RETENTION_DAYS = 365;
+
+    // 分頁讀取歷史訂單：Supabase 單次最多回傳 1000 筆，超過會被截斷，所以用 range 分批讀完
+    async function fetchAllHistoryOrders() {
+      const PAGE = 1000;
+      const all = [];
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await sb.from('orders')
+          .select('group_id,created_at,total_price,items')
+          .eq('room', ROOM)
+          .order('created_at', { ascending: false })
+          .range(from, from + PAGE - 1);
+        if (error) return { data: null, error };
+        all.push(...(data || []));
+        if (!data || data.length < PAGE) break;
+      }
+      return { data: all, error: null };
+    }
+
     async function startNewGroup() {
       const confirmNew = await showCustomConfirm('確定要清空目前所有訂單並開啟新一團嗎？（先前訂單將歸檔保留，不會被刪除）');
       if (!confirmNew) return;
@@ -1803,12 +1823,12 @@
       await sb.from('settings').upsert({ key: roomKey('current_group_id'), value: JSON.stringify(newGroupId) });
       currentGroupId = newGroupId;
 
-      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-      await sb.from('orders').delete().lt('created_at', thirtyDaysAgo).eq('room', ROOM);
+      const cutoff = new Date(Date.now() - ORDER_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
+      await sb.from('orders').delete().lt('created_at', cutoff).eq('room', ROOM);
 
       await fetchOrders();
       loadHistoryDates();
-      await showCustomAlert('已開啟新一團！歷史訂單已歸檔，超過 30 天的舊訂單已自動清理。');
+      await showCustomAlert('已開啟新一團！歷史訂單已歸檔，超過 1 年的舊訂單已自動清理。');
     }
 
     async function restoreHistoryToCurrent() {
@@ -2777,7 +2797,7 @@
       }
 
       const [ordersRes, menusRes] = await Promise.all([
-        sb.from('orders').select('group_id,created_at,total_price,items').eq('room', ROOM).order('created_at', { ascending: false }),
+        fetchAllHistoryOrders(),
         sb.from('menus').select('id,name,data').eq('room', ROOM)
       ]);
       if (ordersRes.error) { console.error('載入歷史日期失敗:', ordersRes.error); return; }
