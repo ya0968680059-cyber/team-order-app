@@ -187,7 +187,7 @@
 
           <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center pt-1">
             <div class="relative flex-1">
-              <input type="text" id="history-menu-search" autocomplete="off" placeholder="🔍 搜尋歷史菜單店家名稱..." oninput="renderHistoryMenuOptions()" onfocus="renderHistoryMenuOptions()" class="border border-slate-300 p-2 rounded-lg text-sm w-full outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="text" id="history-menu-search" autocomplete="off" placeholder="🔍 搜尋歷史菜單店家名稱..." oninput="renderHistoryMenuOptions()" onfocus="focusHistoryMenuSearch()" class="border border-slate-300 p-2 rounded-lg text-sm w-full outline-none focus:ring-2 focus:ring-blue-500">
               <div id="history-menu-dropdown" class="hidden absolute z-30 bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-56 overflow-y-auto w-full"></div>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
@@ -218,6 +218,7 @@
           <div><label class="text-xs font-semibold text-slate-500">訂購人</label><input type="text" id="info-contact" oninput="debounceSaveDeliveryInfo()" class="w-full border border-slate-300 p-1.5 rounded-lg text-sm outline-none"></div>
           <div><label class="text-xs font-semibold text-slate-500">外送日期</label><input type="date" id="info-date" oninput="debounceSaveDeliveryInfo()" class="w-full border border-slate-300 p-1.5 rounded-lg text-sm outline-none"></div>
           <div><label class="text-xs font-semibold text-slate-500">外送時間</label><input type="time" id="info-time" oninput="debounceSaveDeliveryInfo()" class="w-full border border-slate-300 p-1.5 rounded-lg text-sm outline-none"></div>
+          <div class="col-span-2 md:col-span-6"><label class="text-xs font-semibold text-slate-500">備註</label><input type="text" id="info-note" oninput="debounceSaveDeliveryInfo()" class="w-full border border-slate-300 p-1.5 rounded-lg text-sm outline-none"></div>
         </div>
 
         <!-- 統計卡片 -->
@@ -2121,19 +2122,25 @@
       const urlEl = document.getElementById('input-menu-image-url');
       const thresholdEl = document.getElementById('input-delivery-threshold');
       const orderEl = document.getElementById('input-order-info');
+      // 搜尋框一律保持清空（不再自動帶入店名），選取狀態也清掉，避免沒看到選了什麼就誤按「刪除/啟用」
+      searchEl.value = '';
+      selectedHistoryMenuId = null;
       if (activeMenu) {
-        selectedHistoryMenuId = activeMenu.id;
-        searchEl.value = activeMenu.name;
         urlEl.value = activeMenu.menu_image_url || '';
         thresholdEl.value = activeMenu.delivery_threshold || '';
         orderEl.value = activeMenu.order_info || '';
       } else {
-        selectedHistoryMenuId = null;
-        searchEl.value = '';
         urlEl.value = '';
         thresholdEl.value = '';
         orderEl.value = '';
       }
+    }
+
+    // 點進搜尋框就自動清空舊內容並列出全部菜單，不用再手動刪除上一次的店名
+    function focusHistoryMenuSearch() {
+      document.getElementById('history-menu-search').value = '';
+      selectedHistoryMenuId = null;
+      renderHistoryMenuOptions();
     }
 
     function renderHistoryMenuOptions() {
@@ -2238,7 +2245,8 @@
       { id: 'info-phone',   key: 'info_phone',   default: '(07)361-1212#309' },
       { id: 'info-contact', key: 'info_contact', default: '徐梓恩' },
       { id: 'info-date',    key: 'info_date',    default: () => getTodayDateValue() },
-      { id: 'info-time',    key: 'info_time',    default: '11:30' }
+      { id: 'info-time',    key: 'info_time',    default: '11:30' },
+      { id: 'info-note',    key: 'info_note',    default: '不用餐具，謝謝老闆', allowEmpty: true }
     ];
 
     function getTodayDateValue() {
@@ -2286,7 +2294,9 @@
       DELIVERY_INFO_FIELDS.forEach(f => {
         const stored = valueMap[roomKey(f.key)];
         const fallback = (typeof f.default === 'function') ? f.default() : f.default;
-        document.getElementById(f.id).value = (stored !== undefined && stored !== null && stored !== '') ? stored : fallback;
+        // allowEmpty：使用者若刻意把備註清空，就保持空白，不要又被預設值蓋回去
+        const hasStored = (stored !== undefined && stored !== null) && (f.allowEmpty || stored !== '');
+        document.getElementById(f.id).value = hasStored ? stored : fallback;
       });
     }
 
@@ -2579,6 +2589,8 @@
       text += `聯絡電話：${document.getElementById('info-phone').value}\n`;
       text += `訂購人：${document.getElementById('info-contact').value}\n`;
       text += `外送時間：${formatDeliveryDateTime(document.getElementById('info-date').value, document.getElementById('info-time').value)}\n`;
+      const noteVal = document.getElementById('info-note').value.trim();
+      if (noteVal) text += `備註：${noteVal}\n`;
       text += `------------------------\n`;
 
       if (sortedSGs.length === 1 && sortedSGs[0] === '不分袋') {
