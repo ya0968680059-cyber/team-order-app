@@ -298,6 +298,7 @@
             <label class="flex items-center gap-1.5 text-sm text-slate-700 cursor-pointer select-none">
               <input type="checkbox" id="filter-unpaid-only" onchange="renderOrdersSection()" class="rounded text-blue-600"> 僅顯示未付款
             </label>
+            <button type="button" onclick="selectAllUnpaidVisible()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap">☑️ 全選未付款</button>
           </div>
           <div class="flex gap-2">
             <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">📥 匯出 Excel</button>
@@ -564,6 +565,7 @@
     let userCart = [];
     let debounceTimer = null;
     let viewMode = 'person';
+    const selectedOrderIds = new Set(); // 收款試算：勾選中的訂單
     let reportViewMode = 'total';
     let editingOrderId = null;
     let editingItems = [];
@@ -2683,6 +2685,13 @@
         filtered = filtered.filter(o => (o.sub_group || 0) === targetSg);
       }
 
+      // 清掉已不存在或已付款的勾選，並更新底部合計列
+      [...selectedOrderIds].forEach(id => {
+        const ord = allOrders.find(x => String(x.id) === id);
+        if (!ord || ord.is_paid) selectedOrderIds.delete(id);
+      });
+      updateSelectionBar();
+
       if (viewMode === 'person') {
         container.innerHTML = filtered.map(o => {
           const sortedItems = mergeCartItems(o.items || []);
@@ -2696,6 +2705,7 @@
           return `
             <div class="flex flex-wrap justify-between items-start p-2.5 border border-slate-200 rounded-lg text-sm bg-slate-50 hover:bg-white transition gap-2">
               <div class="flex items-center gap-2">
+                ${o.is_paid ? '<span class="w-4 inline-block"></span>' : `<input type="checkbox" ${selectedOrderIds.has(String(o.id)) ? 'checked' : ''} onchange="toggleSelectOrder('${o.id}', this.checked)" title="勾選後，下方會自動加總" class="w-4 h-4 cursor-pointer accent-blue-600">`}
                 <select onchange="updateSubGroup('${o.id}', this.value)" class="border border-slate-300 text-xs p-1 rounded bg-white font-bold text-blue-700 outline-none">
                   <option value="0" ${currentSg===0?'selected':''}>不分袋</option>
                   <option value="1" ${currentSg===1?'selected':''}>第1袋</option>
@@ -2944,6 +2954,74 @@
     function getPartialReceived(o) {
       if (!o || o.is_paid) return 0;
       return Math.min(parseInt(o.received_amount) || 0, o.total_price || 0);
+    }
+
+    // ===== 收款試算：勾選多筆，自動加總＋算找零 =====
+    function getOwed(o) { return Math.max(0, (o.total_price || 0) - getPartialReceived(o)); }
+    function getSelectedOrders() {
+      return allOrders.filter(o => selectedOrderIds.has(String(o.id)) && !o.is_paid);
+    }
+    function toggleSelectOrder(id, checked) {
+      if (checked) selectedOrderIds.add(String(id)); else selectedOrderIds.delete(String(id));
+      updateSelectionBar();
+    }
+    function clearSelection() {
+      selectedOrderIds.clear();
+      const inp = document.getElementById('sel-received-input'); if (inp) inp.value = '';
+      renderOrdersSection();
+    }
+    function selectAllUnpaidVisible() {
+      const keyword = document.getElementById('filter-name-input').value.trim().toLowerCase();
+      const sg = document.getElementById('filter-subgroup-select').value;
+      allOrders.filter(o => !o.is_paid && o.user_name.toLowerCase().includes(keyword) &&
+        (sg === 'all' || (o.sub_group || 0) === (parseInt(sg) || 0)))
+        .forEach(o => selectedOrderIds.add(String(o.id)));
+      renderOrdersSection();
+    }
+    function setReceivedQuick(v) {
+      document.getElementById('sel-received-input').value = v;
+      updateSelectionBar();
+    }
+    function updateSelectionBar() {
+      const bar = document.getElementById('selection-bar');
+      if (!bar) return;
+      const container = document.getElementById('orders-container');
+      const sel = getSelectedOrders();
+      const visible = sel.length > 0 && viewMode === 'person' && container && container.offsetParent !== null;
+      bar.classList.toggle('hidden', !visible);
+      if (!visible) return;
+      const sum = sel.reduce((a, o) => a + getOwed(o), 0);
+      document.getElementById('sel-count').innerText = sel.length;
+      document.getElementById('sel-names').innerText = sel.map(o => o.user_name).join('、');
+      document.getElementById('sel-sum').innerText = `$${sum}`;
+      const raw = document.getElementById('sel-received-input').value.trim();
+      const out = document.getElementById('sel-change');
+      if (raw === '' || isNaN(parseInt(raw))) {
+        out.className = 'text-slate-400 font-bold';
+        out.innerText = '輸入實收金額 → 自動算找零';
+      } else {
+        const diff = parseInt(raw) - sum;
+        if (diff >= 0) { out.className = 'text-amber-600 font-extrabold text-xl'; out.innerText = diff === 0 ? '剛好，不用找' : `找 $${diff}`; }
+        else { out.className = 'text-rose-600 font-extrabold text-xl'; out.innerText = `還差 $${-diff}`; }
+      }
+    }
+    async function payAllSelected() {
+      const sel = getSelectedOrders();
+      if (sel.length === 0) return;
+      const sum = sel.reduce((a, o) => a + getOwed(o), 0);
+      const ok = await showCustomConfirm(`確定將以下 ${sel.length} 筆標記為已付款？\n${sel.map(o => o.user_name + ' $' + getOwed(o)).join('\n')}\n\n合計 $${sum}`);
+      if (!ok) return;
+      const failed = [];
+      for (const o of sel) {
+        const { data, error } = await sb.from('orders')
+          .update({ is_paid: true, received_amount: o.total_price, change_amount: 0 })
+          .eq('id', o.id).eq('total_price', o.total_price).select('id');
+        if (error || !data || data.length === 0) failed.push(o.user_name);
+      }
+      selectedOrderIds.clear();
+      document.getElementById('sel-received-input').value = '';
+      await fetchOrders();
+      if (failed.length) await showCustomAlert(`⚠️ 以下訂單金額剛被修改過，未標記為已付款：\n${failed.join('、')}\n請確認後重新收款。`);
     }
 
     async function togglePaid(id) {
@@ -3441,5 +3519,27 @@
 
     init();
   </script>
+
+  <!-- 收款試算列：勾選多筆訂單時出現在畫面底部 -->
+  <div id="selection-bar" class="hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t-2 border-blue-500 shadow-[0_-4px_12px_rgba(0,0,0,0.15)] no-print">
+    <div class="max-w-5xl mx-auto p-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div class="min-w-0 flex-1 basis-64">
+        <div class="text-sm font-bold text-slate-700">已選 <span id="sel-count">0</span> 筆　應收合計 <span id="sel-sum" class="text-blue-600 text-2xl font-extrabold">$0</span></div>
+        <div id="sel-names" class="text-xs text-slate-500 truncate"></div>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-sm font-bold text-slate-700">實收</span>
+        <input id="sel-received-input" type="number" inputmode="numeric" min="0" oninput="updateSelectionBar()" placeholder="例如 1000" class="w-28 border border-slate-300 rounded-lg p-1.5 text-base font-bold outline-none focus:border-blue-500">
+        <button type="button" onclick="setReceivedQuick(500)" class="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-xs font-bold">500</button>
+        <button type="button" onclick="setReceivedQuick(1000)" class="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-xs font-bold">1000</button>
+        <button type="button" onclick="setReceivedQuick(2000)" class="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-xs font-bold">2000</button>
+      </div>
+      <div id="sel-change" class="text-slate-400 font-bold min-w-[7rem]"></div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="payAllSelected()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm font-bold">✅ 全部標記已付款</button>
+        <button type="button" onclick="clearSelection()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-bold">取消選取</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
