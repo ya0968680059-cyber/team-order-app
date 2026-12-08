@@ -583,7 +583,6 @@
     let titleFlashTimer = null;   // 分頁標題閃爍計時器（離開分頁時才會啟動）
     const PAGE_ORIGINAL_TITLE = document.title;
 
-    const DRINK_KEYWORDS = ['茶','咖啡','可樂','汽水','果汁','豆漿','奶茶','可可','紅茶','綠茶','冬瓜','紅葉','珍奶','飲料','奶昔','氣泡水','沙士','湯','羹','味噌湯','玉米濃湯','清湯','酸辣湯','牛肉湯'];
     const DIET_WARNING_KEYWORDS = ['素','全素','蔬食','過敏','禁忌','不吃','不含'];
 
     async function init() {
@@ -1436,8 +1435,9 @@
       if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    // 類別一律以菜單 CSV 的「類別」欄為準；不再依菜名猜測（此函式僅供自訂品項／舊資料預設為餐點）
     function guessCategory(name) {
-      return classifyText(name) || 'meal';
+      return 'meal';
     }
 
     function mergeCartItems(cart) {
@@ -2043,8 +2043,8 @@
           const price = parseInt(row['價格'] || row['單價'] || 0);
           const sizes = parseSpecColumn(row['規格']);
           const addOns = parseAddOnColumn(row['加點'] || row['加點項目']);
-          const rawCategory = (row['類別'] || row['分類'] || '').toString();
-          const category = rawCategory.includes('湯') ? 'soup' : rawCategory.includes('飲') ? 'drink' : (rawCategory.includes('餐') ? 'meal' : guessCategory(String(name)));
+          const rawCategory = (row['類別'] || row['分類'] || '').toString().trim();
+          const category = rawCategory === '湯品' ? 'soup' : rawCategory === '飲料' ? 'drink' : 'meal';
           return { name, price, sizes, addOns, category };
         }).filter(i => i.name && i.name !== '未命名' && i.price >= 0);
 
@@ -2323,39 +2323,13 @@
       updateRoomSelectLabels();
     }
 
-    // 判斷一段文字屬於「湯品(soup)」「飲料(drink)」或都不是(null)。含「湯」「羹」視為湯品，其餘飲料關鍵字視為飲料。
-    function classifyText(text) {
-      const t = String(text || '');
-      if (/[湯羹]/.test(t)) return 'soup';
-      if (DRINK_KEYWORDS.some(k => t.includes(k))) return 'drink';
-      return null;
-    }
-
-    // 計算單一品項的「餐點／湯品／飲料」份數。
-    // 主餐點照常算餐點（份數不減）；備註（或品名括號）裡的加點若是湯品或飲料（例如「加魚丸湯」），
-    // 再各自另外算一份。「不加湯」「去冰」這類否定開頭的備註不會被誤算。
+    // 計算單一品項的「餐點／湯品／飲料」份數：完全依菜單 CSV「類別」欄位（餐點／湯品／飲料），不看菜名、不看備註。
     function countMealDrink(i, categoryMap) {
       const qty = i.qty || 0;
-      let cat = i.category || categoryMap[i.name] || guessCategory(i.name);
-      // 相容舊資料：以前湯品與飲料都存成 'drink'，這裡依品名重新分辨
-      if (cat === 'drink' && classifyText(i.name) === 'soup') cat = 'soup';
+      const cat = i.category || categoryMap[i.name] || 'meal';
       if (cat === 'soup') return { meal: 0, soup: qty, drink: 0 };
       if (cat === 'drink') return { meal: 0, soup: 0, drink: qty };
-
-      const parts = [];
-      if (i.note) parts.push(...String(i.note).split(/[,，、]/));
-      const m = String(i.name || '').match(/[（(]([^）)]*)[）)]/);
-      if (m) parts.push(...m[1].split(/[,，、]/));
-
-      let extraSoup = 0, extraDrink = 0;
-      parts.forEach(part => {
-        const p = part.trim();
-        if (!p || /^(不|去|免|少|無|没|沒)/.test(p)) return;
-        const kind = classifyText(p);
-        if (kind === 'soup') extraSoup += 1;
-        else if (kind === 'drink') extraDrink += 1;
-      });
-      return { meal: qty, soup: extraSoup * qty, drink: extraDrink * qty };
+      return { meal: qty, soup: 0, drink: 0 };
     }
 
     // 組出「餐點／湯品／飲料」統計文字；showZero=false 時，湯品或飲料為 0 就省略（用在分袋小計）
