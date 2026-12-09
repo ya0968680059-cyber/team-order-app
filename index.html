@@ -2003,11 +2003,15 @@
       const deliveryThreshold = document.getElementById('input-delivery-threshold').value.trim();
       const orderInfo = document.getElementById('input-order-info').value.trim();
 
-      const { error } = await sb.from('menus').update({
+      const { data: tRow } = await sb.from('menus').select('name').eq('id', targetId).maybeSingle();
+      let infoQuery = sb.from('menus').update({
         menu_image_url: menuImageUrl,
         delivery_threshold: deliveryThreshold,
         order_info: orderInfo
-      }).eq('id', targetId);
+      });
+      // 同名菜單（各房間的副本）一起同步更新
+      infoQuery = tRow && tRow.name ? infoQuery.eq('name', tRow.name) : infoQuery.eq('id', targetId);
+      const { error } = await infoQuery;
 
       if (error) {
         await showCustomAlert(`❌ 更新資訊失敗：${error.message}`);
@@ -2055,7 +2059,9 @@
 
         const menuName = file.name.replace(/\.[^/.]+$/, "");
 
-        const { data: existingRows, error: findError } = await sb.from('menus').select('*').eq('room', ROOM).eq('name', menuName);
+        const { data: allSameName, error: findError } = await sb.from('menus').select('*').eq('name', menuName);
+        const existingRows = (allSameName || []).filter(r => String(r.room) === ROOM);
+        const otherRoomRows = (allSameName || []).filter(r => String(r.room) !== ROOM);
         if (findError) {
           await showCustomAlert(`❌ 檢查現有菜單失敗：${findError.message}`);
           return;
@@ -2065,9 +2071,10 @@
 
         const existing = (existingRows && existingRows.length > 0) ? existingRows[0] : null;
 
-        const finalImageUrl = menuImageUrl || (existing ? (existing.menu_image_url || '') : '');
-        const finalDeliveryThreshold = deliveryThreshold || (existing ? (existing.delivery_threshold || '') : '');
-        const finalOrderInfo = orderInfo || (existing ? (existing.order_info || '') : '');
+        const refRow = existing || otherRoomRows[0] || null;
+        const finalImageUrl = menuImageUrl || (refRow ? (refRow.menu_image_url || '') : '');
+        const finalDeliveryThreshold = deliveryThreshold || (refRow ? (refRow.delivery_threshold || '') : '');
+        const finalOrderInfo = orderInfo || (refRow ? (refRow.order_info || '') : '');
 
         let error;
         if (existing) {
@@ -2095,10 +2102,20 @@
           return;
         }
 
+        // 其他房間若已有同名菜單，一併同步成最新內容（不改變它們的啟用狀態）
+        if (otherRoomRows.length > 0) {
+          await sb.from('menus').update({
+            data: menuItems,
+            menu_image_url: finalImageUrl,
+            delivery_threshold: finalDeliveryThreshold,
+            order_info: finalOrderInfo
+          }).in('id', otherRoomRows.map(r => r.id));
+        }
+
         if (existing) {
           await showCustomAlert(`菜單【${menuName}】已自動覆蓋更新（沿用/更新原本的圖片連結、配送門檻、訂餐方式）並設為當前啟用！`);
         } else {
-          await showCustomAlert(`菜單【${menuName}】上傳成功並設為當前啟用！`);
+          await showCustomAlert(`菜單【${menuName}】上傳成功並設為當前啟用！（其他房間的菜單清單也看得到這份菜單）`);
         }
         fileInput.value = '';
         document.getElementById('excel-file-label').innerText = '選擇檔案';
@@ -2113,8 +2130,14 @@
     }
 
     async function fetchHistoryMenus() {
-      const { data } = await sb.from('menus').select('*').eq('room', ROOM);
-      historyMenus = data || [];
+      // 【共用菜單庫】讀取「所有房間」的菜單；同名菜單只顯示一筆（優先使用本房間自己的那筆）
+      const { data } = await sb.from('menus').select('*');
+      const byName = new Map();
+      (data || []).forEach(m => {
+        const prev = byName.get(m.name);
+        if (!prev || (String(m.room) === ROOM && String(prev.room) !== ROOM)) byName.set(m.name, m);
+      });
+      historyMenus = [...byName.values()];
       historyMenus.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant', { numeric: true }));
 
       // 重新整理（或資料重載）後，自動帶入「目前啟用中」菜單的名稱與店家資訊，
@@ -2180,8 +2203,32 @@
         await showCustomAlert('請先從清單中搜尋並點選要啟用的菜單！');
         return;
       }
+      let targetId = selectedHistoryMenuId;
+      const picked = historyMenus.find(m => String(m.id) === String(selectedHistoryMenuId));
+      if (picked && String(picked.room) !== ROOM) {
+        // 這份菜單屬於其他房間 → 本房間若已有同名菜單就直接用，否則複製一份過來
+        const { data: ex } = await sb.from('menus').select('id').eq('room', ROOM).eq('name', picked.name).limit(1);
+        if (ex && ex.length > 0) {
+          targetId = ex[0].id;
+        } else {
+          const { data: ins, error: insErr } = await sb.from('menus').insert({
+            name: picked.name,
+            data: picked.data,
+            is_active: false,
+            menu_image_url: picked.menu_image_url || '',
+            delivery_threshold: picked.delivery_threshold || '',
+            order_info: picked.order_info || '',
+            room: ROOM
+          }).select('id').single();
+          if (insErr || !ins) {
+            await showCustomAlert(`❌ 套用其他房間的菜單失敗：${insErr ? insErr.message : '未知錯誤'}`);
+            return;
+          }
+          targetId = ins.id;
+        }
+      }
       await sb.from('menus').update({ is_active: false }).eq('room', ROOM).neq('id', '00000000-0000-0000-0000-000000000000');
-      await sb.from('menus').update({ is_active: true }).eq('id', selectedHistoryMenuId);
+      await sb.from('menus').update({ is_active: true }).eq('id', targetId);
       await fetchActiveMenu();
       updateRoomSelectLabels();
       await showCustomAlert('已切換當前啟用菜單！');
@@ -2192,9 +2239,11 @@
         await showCustomAlert('請先從清單中搜尋並點選要刪除的菜單！');
         return;
       }
-      const confirmDelete = await showCustomConfirm('確定要永久刪除此菜單嗎？');
+      const delTarget = historyMenus.find(m => String(m.id) === String(selectedHistoryMenuId));
+      if (!delTarget) { await showCustomAlert('找不到該菜單，請重新選擇！'); return; }
+      const confirmDelete = await showCustomConfirm(`確定要永久刪除【${delTarget.name}】嗎？\n⚠️ 菜單庫是所有房間共用的，這會把所有房間的這份菜單一起刪除（若其他房間正在使用，該房間會變成沒有啟用菜單）。`);
       if (!confirmDelete) return;
-      await sb.from('menus').delete().eq('id', selectedHistoryMenuId);
+      await sb.from('menus').delete().eq('name', delTarget.name);
       await fetchActiveMenu();
       await showCustomAlert('菜單已刪除！');
     }
