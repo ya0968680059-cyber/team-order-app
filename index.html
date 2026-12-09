@@ -2979,6 +2979,20 @@
         else { out.className = 'text-rose-600 font-extrabold text-xl'; out.innerText = `還差 $${-diff}`; }
       }
     }
+    // 一鍵分袋：把勾選的訂單一次設成同一袋
+    async function applySubGroupToSelected() {
+      const sel = getSelectedOrders();
+      if (sel.length === 0) { await showCustomAlert('請先勾選要分袋的訂單'); return; }
+      const val = parseInt(document.getElementById('sel-subgroup-select').value) || 0;
+      const ids = sel.map(o => o.id);
+      const { error } = await sb.from('orders').update({ sub_group: val }).in('id', ids);
+      if (error) {
+        await showCustomAlert(`❌ 批次分袋失敗：${error.message}`);
+        return;
+      }
+      await fetchOrders(); // 保留勾選，方便接著按「全部標記已付款」
+    }
+
     async function payAllSelected() {
       const sel = getSelectedOrders();
       if (sel.length === 0) return;
@@ -3509,6 +3523,14 @@
         <button type="button" onclick="setReceivedQuick(2000)" class="bg-slate-100 hover:bg-slate-200 px-2 py-1 rounded text-xs font-bold">2000</button>
       </div>
       <div id="sel-change" class="text-slate-400 font-bold min-w-[7rem]"></div>
+      <div class="flex items-center gap-1.5">
+        <span class="text-sm font-bold text-slate-700">分袋</span>
+        <select id="sel-subgroup-select" class="border border-slate-300 text-sm p-1.5 rounded-lg bg-white font-bold text-blue-700 outline-none">
+          <option value="0">不分袋</option>
+          <option value="1">第1袋</option><option value="2">第2袋</option><option value="3">第3袋</option><option value="4">第4袋</option><option value="5">第5袋</option><option value="6">第6袋</option><option value="7">第7袋</option><option value="8">第8袋</option><option value="9">第9袋</option><option value="10">第10袋</option>
+        </select>
+        <button type="button" onclick="applySubGroupToSelected()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-lg text-sm font-bold">📦 套用分袋</button>
+      </div>
       <div class="flex gap-1.5">
         <button type="button" onclick="payAllSelected()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-sm font-bold">✅ 全部標記已付款</button>
         <button type="button" onclick="clearSelection()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-lg text-sm font-bold">取消選取</button>
