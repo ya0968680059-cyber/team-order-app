@@ -27,6 +27,299 @@
       animation: newOrderToastIn 0.25s ease-out;
     }
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+/* ===== LUXE-THEME：精品餐酒館質感（紙張與墨水）===== */
+:root {
+  --paper: #FAF8F5;
+  --paper2: #F3EFE8;
+  --ink: #2C2A29;
+  --mute: #7A7571;
+  --faint: #A39D96;
+  --hair: rgba(44, 42, 41, .12);
+  --hair2: rgba(44, 42, 41, .30);
+  --olive: #4A5D4E;
+  --olive-d: #3A4A3E;
+  --olive-t: rgba(74, 93, 78, .08);
+  --clay: #9E473B;
+  --clay-t: rgba(158, 71, 59, .08);
+  --gold: #8C6D2F;
+  --gold-t: rgba(197, 160, 89, .14);
+  --serif: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+}
+
+html body {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  font-family: var(--sans) !important;
+  letter-spacing: .02em;
+  line-height: 1.7;
+}
+/* 美術紙微紋理 */
+html body::before {
+  content: "";
+  position: fixed; inset: 0; z-index: 9999;
+  pointer-events: none; opacity: .045;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@media print { html body::before { display: none; } }
+
+html body main { padding: 1.5rem 1.25rem 4rem; }
+html body ::selection { background: var(--olive); color: var(--paper); }
+html body :focus-visible { outline: 1px solid var(--olive); outline-offset: 2px; }
+
+/* ---------- 字體層次 ---------- */
+html body h1, html body h2, html body h3 {
+  font-family: var(--serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em;
+  color: var(--ink) !important;
+}
+html body h2 { font-size: 1.15rem; }
+html body .font-bold, html body .font-semibold { font-weight: 500 !important; }
+html body .font-extrabold { font-weight: 600 !important; }
+html body [id^="stat-"], html body #cart-total-price, html body #modal-total-price {
+  font-family: var(--serif) !important;
+  font-weight: 500 !important;
+  color: var(--ink) !important;
+}
+
+/* ---------- 頂部導覽：象牙底 + 細線 ---------- */
+html body header {
+  background: var(--paper) !important;
+  color: var(--ink) !important;
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--hair);
+  padding: 1.1rem 1.25rem !important;
+}
+html body header select {
+  font-family: var(--serif) !important;
+  font-size: 1.4rem !important;
+  font-weight: 600 !important;
+  letter-spacing: .12em;
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--hair2) !important;
+  border-radius: 0 !important;
+  padding: .2rem .25rem !important;
+}
+html body header #broadcast-bar {
+  color: var(--mute) !important;
+  font-size: .75rem !important;
+  letter-spacing: .08em;
+  margin-top: .45rem !important;
+}
+html body header button {
+  background: transparent !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--hair2) !important;
+  padding: .4rem 1.1rem !important;
+  font-size: .8rem !important;
+  letter-spacing: .12em;
+}
+html body header button:hover { border-color: var(--ink) !important; background: var(--paper2) !important; }
+
+/* ---------- 去卡片化：留白 + 1px 細線 ---------- */
+html body #user-section > div,
+html body #admin-section > div {
+  background: transparent !important;
+  border: 0 !important;
+  border-top: 1px solid var(--hair) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 2rem 0 !important;
+}
+html body #user-section > div:first-child,
+html body #admin-section > div:first-child { border-top: 0 !important; }
+
+html body #readonly-banner {
+  background: transparent !important;
+  color: var(--clay) !important;
+  border: 1px solid rgba(158, 71, 59, .35) !important;
+  font-weight: 500;
+  letter-spacing: .1em;
+}
+
+/* 內層面板：淡紙色、細框、微圓角 */
+html body #selected-item-panel,
+html body #summary-items-box,
+html body #admin-section .bg-slate-50.border {
+  background: var(--paper2) !important;
+  border: 1px solid var(--hair) !important;
+}
+
+/* ---------- 底色 / 文字 / 邊框 色彩映射 ---------- */
+html body .bg-white { background-color: var(--paper) !important; }
+html body .bg-slate-50, html body .bg-slate-100,
+html body .bg-blue-50, html body .bg-blue-100,
+html body .bg-orange-50 { background-color: var(--paper2) !important; }
+html body .bg-slate-200 { background-color: rgba(44, 42, 41, .10) !important; }
+html body .bg-emerald-50 { background-color: var(--olive-t) !important; }
+html body .bg-rose-50, html body .bg-rose-100 { background-color: var(--clay-t) !important; }
+html body .bg-amber-50, html body .bg-amber-50\/60, html body .bg-amber-100 { background-color: var(--gold-t) !important; }
+
+html body .text-slate-800, html body .text-slate-700 { color: var(--ink) !important; }
+html body .text-slate-600, html body .text-slate-500 { color: var(--mute) !important; }
+html body .text-slate-400 { color: var(--faint) !important; }
+html body [class*="text-blue-"], html body [class*="text-emerald-"], html body [class*="text-violet-"] { color: var(--olive) !important; }
+html body [class*="text-rose-"] { color: var(--clay) !important; }
+html body [class*="text-amber-"], html body [class*="text-orange-"] { color: var(--gold) !important; }
+
+html body .border-slate-100, html body .border-slate-200, html body .border-slate-300,
+html body .border-blue-100, html body .border-blue-200,
+html body .border-amber-100, html body .border-amber-200,
+html body .border-emerald-100, html body .border-emerald-200,
+html body .border-orange-100 { border-color: var(--hair) !important; }
+html body .border-amber-300 { border-color: rgba(197, 160, 89, .45) !important; }
+html body .border-rose-300 { border-color: rgba(158, 71, 59, .35) !important; }
+html body .border-emerald-300 { border-color: rgba(74, 93, 78, .35) !important; }
+html body .border-blue-500, html body .border-emerald-500 { border-color: var(--olive) !important; }
+html body [class*="accent-"] { accent-color: var(--olive); }
+
+/* 付款狀態列（JS 動態產生） */
+html body #payment-status-display { background: var(--paper2) !important; }
+
+/* ---------- 圓角與陰影 ---------- */
+html body .rounded, html body .rounded-md, html body .rounded-lg,
+html body .rounded-xl, html body .rounded-2xl { border-radius: 2px !important; }
+html body [class*="shadow"] { box-shadow: none !important; }
+html body #menu-dropdown-list, html body #history-menu-dropdown {
+  background: var(--paper) !important;
+  border: 1px solid var(--hair) !important;
+  box-shadow: 0 10px 28px rgba(44, 42, 41, .08) !important;
+}
+
+/* ---------- 輸入欄位：底線式 ---------- */
+html body input[type="text"], html body input[type="password"],
+html body input[type="date"], html body input[type="time"],
+html body input[type="number"], html body input[type="search"],
+html body input:not([type]), html body textarea {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--hair2) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  padding-left: .15rem !important;
+  transition: border-color .25s ease;
+}
+html body input:focus, html body textarea:focus, html body select:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border-color: var(--olive) !important;
+}
+html body input[type="text"]:focus, html body input[type="password"]:focus,
+html body input:not([type]):focus { border-bottom-color: var(--olive) !important; }
+html body select {
+  background-color: transparent !important;
+  border: 1px solid var(--hair2) !important;
+  color: var(--ink) !important;
+}
+html body ::placeholder { color: var(--faint) !important; opacity: 1; }
+html body label { letter-spacing: .06em; }
+
+/* ---------- 按鈕：實心只留給主要動作，其餘細框 ---------- */
+html body button, html body label[for="excel-file-input"] {
+  border-radius: 2px !important;
+  letter-spacing: .1em;
+  font-weight: 500 !important;
+  transition: background-color .25s ease, border-color .25s ease, color .25s ease;
+}
+/* 主要：橄欖綠實心 */
+html body .bg-blue-600, html body .bg-emerald-600, html body .bg-indigo-600,
+html body [class*="bg-purple-"], html body [class*="bg-fuchsia-"], html body [class*="bg-violet-"] {
+  background-color: var(--olive) !important;
+  color: var(--paper) !important;
+  border: 1px solid var(--olive) !important;
+}
+html body .hover\:bg-blue-700:hover, html body .hover\:bg-emerald-700:hover,
+html body .hover\:bg-indigo-700:hover, html body [class*="hover:bg-purple-"]:hover,
+html body [class*="hover:bg-fuchsia-"]:hover, html body [class*="hover:bg-violet-"]:hover {
+  background-color: var(--olive-d) !important;
+  border-color: var(--olive-d) !important;
+}
+/* 次要：墨色細框 */
+html body .bg-slate-700, html body .bg-slate-800, html body .bg-amber-600,
+html body .bg-blue-700, html body .bg-indigo-700 {
+  background-color: transparent !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--hair2) !important;
+}
+html body .hover\:bg-slate-800:hover, html body .hover\:bg-slate-900:hover,
+html body .hover\:bg-amber-700:hover, html body .hover\:bg-blue-800:hover,
+html body .hover\:bg-indigo-800:hover {
+  background-color: var(--paper2) !important;
+  border-color: var(--ink) !important;
+}
+/* 破壞性：陶土紅細框 */
+html body .bg-rose-600, html body .bg-rose-700 {
+  background-color: transparent !important;
+  color: var(--clay) !important;
+  border: 1px solid rgba(158, 71, 59, .45) !important;
+}
+html body .hover\:bg-rose-700:hover, html body .hover\:bg-rose-800:hover {
+  background-color: var(--clay-t) !important;
+  border-color: var(--clay) !important;
+}
+/* 淡底小按鈕 */
+html body button.bg-blue-100, html body button.bg-slate-200 {
+  background-color: transparent !important;
+  color: var(--olive) !important;
+  border: 1px solid var(--hair2) !important;
+}
+html body .hover\:bg-blue-200:hover, html body .hover\:bg-blue-100:hover,
+html body .hover\:bg-slate-200:hover, html body .hover\:bg-slate-300:hover,
+html body .hover\:bg-amber-200:hover, html body .hover\:bg-rose-200:hover,
+html body .hover\:bg-blue-50:hover, html body .hover\:bg-slate-50:hover,
+html body .hover\:bg-amber-50:hover, html body .hover\:bg-white:hover {
+  background-color: var(--paper2) !important;
+}
+/* 停用 */
+html body button:disabled {
+  background-color: rgba(44, 42, 41, .06) !important;
+  color: var(--faint) !important;
+  border: 1px solid transparent !important;
+  cursor: not-allowed;
+}
+/* 分段切換（總統計量／分袋明細…）：沿用主要色，容器改細線 */
+html body .bg-slate-100.p-1 { background: transparent !important; border: 1px solid var(--hair); padding: 2px !important; }
+
+/* 送出訂單 */
+html body #submit-order-btn { padding: .8rem 2.6rem !important; letter-spacing: .2em; }
+
+/* ---------- 進度條：極細 ---------- */
+html body .w-full.bg-slate-200.h-3 { height: 2px !important; border-radius: 0 !important; }
+html body #payment-progress-bar, html body #history-progress-bar {
+  height: 2px !important; background-color: var(--olive) !important; border-radius: 0 !important;
+}
+
+/* ---------- 彈窗與提示 ---------- */
+html body .bg-black\/50, html body .bg-black\/60 { background-color: rgba(26, 24, 22, .5) !important; backdrop-filter: blur(2px); }
+html body .bg-black\/80 { background-color: rgba(26, 24, 22, .72) !important; }
+html body #custom-modal > div, html body #edit-order-modal > div,
+html body #password-modal > div, html body #menu-lightbox-modal > div, html body #ai-menu-modal > div {
+  background: var(--paper) !important;
+  border: 1px solid var(--hair) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+}
+html body .new-order-toast {
+  background: var(--paper) !important;
+  border: 1px solid var(--hair) !important;
+  border-left: 2px solid var(--olive) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 8px 24px rgba(44, 42, 41, .08) !important;
+}
+html body #lightbox-content-area { background: var(--paper2) !important; }
+
+html body #ai-menu-modal thead { background: var(--paper2) !important; }
+html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem !important; }
+
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
@@ -52,11 +345,11 @@
           </select>
           <span id="app-title-text" class="hidden"></span>
         </h1>
-        <p id="broadcast-bar" class="text-xs text-blue-100 mt-0.5">📢 載入廣播資訊中...</p>
+        <p id="broadcast-bar" class="text-xs text-blue-100 mt-0.5">載入廣播資訊中...</p>
       </div>
       <div id="nav-auth-container" class="flex items-center gap-2">
         <button onclick="toggleAdminAuth()" id="btn-admin-toggle" class="bg-blue-700 hover:bg-blue-800 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1">
-          ⚙️ 團主管理
+          團主管理
         </button>
       </div>
     </div>
@@ -66,7 +359,7 @@
 
     <!-- 結單唯讀提示欄 -->
     <div id="readonly-banner" class="hidden bg-rose-100 border border-rose-300 text-rose-800 p-3 rounded-xl text-center font-bold no-print">
-      🔒 本次團購已結單，停止接收新訂單！（僅提供輸入姓名查詢歷史紀錄）
+      本次團購已結單，停止接收新訂單！（僅提供輸入姓名查詢歷史紀錄）
     </div>
 
     <!-- ================= 前台：同事點餐區 ================= -->
@@ -92,7 +385,7 @@
         
         <!-- 可搜尋下拉選單組合元件 -->
         <div class="relative">
-          <label class="block text-xs font-bold text-slate-600 mb-1">🔍 選擇或搜尋品項：</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1">選擇或搜尋品項：</label>
           <input type="text" id="search-menu-input" autocomplete="off" oninput="handleSearchInput()" onfocus="renderMenuDropdown()" placeholder="請點擊選擇或輸入關鍵字搜尋（如：排骨、紅茶）..." class="w-full border border-slate-300 rounded-lg p-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white transition">
           
           <!-- 下拉選單選單浮層 -->
@@ -108,16 +401,16 @@
       <!-- 3. 個人購物車與送出 -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <h2 class="text-lg font-bold border-b pb-2 text-slate-800 flex items-center gap-1.5">
-          <span>🛒</span> 我的餐點明細
+          <span></span> 我的餐點明細
         </h2>
         <div id="payment-status-display" class="hidden p-3 rounded-lg text-sm font-bold flex items-center justify-between gap-2"></div>
         <div id="cart-list" class="space-y-2 text-sm text-slate-600 min-h-[50px]">
           <p class="text-slate-400">購物車目前是空的</p>
         </div>
         <div class="flex flex-col sm:flex-row justify-between items-center pt-3 border-t gap-3">
-          <div class="text-lg font-bold text-slate-800">應付總計：<span id="cart-total-price" class="text-rose-600 font-extrabold text-xl">NT$ 0</span></div>
+          <div class="text-lg font-bold text-slate-800">應付總計：<span id="cart-total-price" class="text-rose-600 font-extrabold text-xl">$0</span></div>
           <button id="submit-order-btn" onclick="submitOrder()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold px-7 py-2.5 rounded-xl shadow transition">
-            🚀 確認送出訂單
+            確認送出訂單
           </button>
         </div>
       </div>
@@ -125,7 +418,7 @@
       <!-- 4. 本次訂單總明細（公開統計：僅顯示餐點總份數，不顯示訂購人姓名） -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-3">
         <h2 class="text-lg font-bold border-b pb-2 text-slate-800 flex items-center gap-1.5">
-          <span>📋</span> 本次訂單總明細
+          <span></span> 本次訂單總明細
         </h2>
         <div id="public-summary-box" class="space-y-1.5 text-sm">
           <p class="text-slate-400">目前尚無人下單</p>
@@ -138,15 +431,15 @@
     <section id="admin-section" class="hidden space-y-6 no-print">
       <!-- 【步驟 1：狀態與團購控制模組】 -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-5">
-        <h2 class="text-lg font-bold border-b pb-2 text-slate-800">⚙️ 區塊一：團購控制台</h2>
+        <h2 class="text-lg font-bold border-b pb-2 text-slate-800">區塊一：團購控制台</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="space-y-2">
             <p class="text-sm text-slate-600">目前狀態：<span id="status-badge" class="font-bold">🟢 開放點餐中</span></p>
             <div class="flex flex-wrap gap-2">
-              <button onclick="startNewGroup()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-3.5 py-2 rounded-lg shadow-sm transition">🧹 開新訂單</button>
-              <button onclick="toggleOrderStatus(false)" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">🔴 一鍵結單</button>
-              <button onclick="toggleOrderStatus(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">🟢 恢復接單</button>
+              <button onclick="startNewGroup()" class="bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-3.5 py-2 rounded-lg shadow-sm transition">開新訂單</button>
+              <button onclick="toggleOrderStatus(false)" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">一鍵結單</button>
+              <button onclick="toggleOrderStatus(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">恢復接單</button>
             </div>
           </div>
           <div class="space-y-1.5">
@@ -160,7 +453,7 @@
 
         <!-- 【步驟 2：菜單管理模組】 -->
         <div class="pt-4 border-t space-y-4">
-          <p class="font-bold text-sm text-slate-800">📁 菜單管理 (目前前台啟用中：<span id="active-menu-name" class="text-blue-600 font-extrabold">無</span>)</p>
+          <p class="font-bold text-sm text-slate-800">菜單管理 (目前前台啟用中：<span id="active-menu-name" class="text-blue-600 font-extrabold">無</span>)</p>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
             <div>
@@ -175,31 +468,28 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">訂餐方式</label>
               <input type="text" id="input-order-info" placeholder="例如：電話或Line點餐" class="w-full border border-slate-300 p-2 rounded-lg text-xs outline-none bg-white">
             </div>
-            <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button onclick="startAiMenuFromUrl()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">🤖 用上方連結 AI 辨識生成菜單</button>
-              <button onclick="document.getElementById('ai-image-input').click()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">🖼️ 選擇圖片 AI 辨識生成菜單</button>
-              <input type="file" id="ai-image-input" accept="image/*" class="hidden" onchange="startAiMenuFromImage(this)">
-              <p class="sm:col-span-2 text-[11px] text-slate-500 leading-relaxed">💡 辨識完會先出現「預覽視窗」讓你檢查、修改，確認後才會存檔。FB／Line／IG／Google 地圖連結通常抓不到，請改用截圖＋「選擇圖片」。</p>
+            <div class="md:col-span-3 grid grid-cols-1 gap-2">
+              <button onclick="startAiMenuFromUrl()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">用上方連結 AI 辨識生成菜單</button>
             </div>
             <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <label for="excel-file-input" class="cursor-pointer bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition text-center truncate flex items-center justify-center gap-1.5">
-                📁 <span id="excel-file-label">選擇檔案</span>
+                <span id="excel-file-label">選擇檔案</span>
               </label>
               <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="hidden" onchange="document.getElementById('excel-file-label').innerText = this.files[0] ? this.files[0].name : '選擇檔案';">
-              <button onclick="updateMenuInfoOnly()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">💾 只更新資訊（免上傳檔案）</button>
-              <button onclick="uploadExcelMenu()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">📤 上傳新 Excel 菜單並儲存資訊</button>
+              <button onclick="updateMenuInfoOnly()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">只更新資訊（免上傳檔案）</button>
+              <button onclick="uploadExcelMenu()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">上傳新 Excel 菜單並儲存資訊</button>
             </div>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center pt-1">
             <div class="relative flex-1">
-              <input type="text" id="history-menu-search" autocomplete="off" placeholder="🔍 搜尋歷史菜單店家名稱..." oninput="renderHistoryMenuOptions()" onfocus="focusHistoryMenuSearch()" class="border border-slate-300 p-2 rounded-lg text-sm w-full outline-none focus:ring-2 focus:ring-blue-500">
+              <input type="text" id="history-menu-search" autocomplete="off" placeholder="搜尋歷史菜單店家名稱..." oninput="renderHistoryMenuOptions()" onfocus="focusHistoryMenuSearch()" class="border border-slate-300 p-2 rounded-lg text-sm w-full outline-none focus:ring-2 focus:ring-blue-500">
               <div id="history-menu-dropdown" class="hidden absolute z-30 bg-white border border-slate-200 rounded-lg shadow-lg mt-1 max-h-56 overflow-y-auto w-full"></div>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
-              <button onclick="switchMenu()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">🟢 啟用此菜單</button>
-              <button onclick="deleteMenu()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">🗑️ 刪除此菜單</button>
-              <button onclick="downloadCurrentMenu()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">📥 下載此菜單</button>
+              <button onclick="switchMenu()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">啟用此菜單</button>
+              <button onclick="deleteMenu()" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">刪除此菜單</button>
+              <button onclick="downloadCurrentMenu()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-3 py-2 rounded-lg transition">下載此菜單</button>
             </div>
           </div>
         </div>
@@ -208,7 +498,7 @@
       <!-- 【區塊二：明細整理區】 -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 gap-2">
-          <h2 class="text-lg font-bold text-slate-800">📋 區塊二：明細整理區</h2>
+          <h2 class="text-lg font-bold text-slate-800">區塊二：明細整理區</h2>
           <div class="flex items-center gap-2">
             <div class="flex gap-1 text-sm bg-slate-100 p-1 rounded-lg">
               <button onclick="switchReportViewMode('total')" id="btn-report-total" class="bg-blue-600 text-white font-semibold px-3 py-1 rounded-md transition text-xs">總統計量</button>
@@ -253,14 +543,14 @@
         </div>
 
         <button onclick="copyLineMessage()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow transition flex items-center justify-center gap-1">
-          📋 一鍵複製 Line 報餐訊息
+          一鍵複製 Line 報餐訊息
         </button>
       </div>
 
       <!-- 【區塊三：收錢統計區（發餐、修改與對帳）】 -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 gap-2">
-          <h2 class="text-lg font-bold text-slate-800">💰 區塊三：收錢與現場對帳區</h2>
+          <h2 class="text-lg font-bold text-slate-800">區塊三：收錢與現場對帳區</h2>
           <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <div class="flex items-center gap-1.5 text-xs text-slate-700 font-semibold">
               <select id="filter-subgroup-select" onchange="renderOrdersSection()" class="border border-slate-300 p-1.5 rounded-lg text-xs bg-white outline-none">
@@ -279,8 +569,8 @@
               </select>
             </div>
             <div class="flex gap-2 text-sm bg-slate-100 p-1 rounded-lg">
-              <button onclick="switchViewMode('person')" id="btn-view-person" class="bg-blue-600 text-white font-semibold px-3 py-1 rounded-md transition text-xs">👤 按個人對帳</button>
-              <button onclick="switchViewMode('item')" id="btn-view-item" class="text-slate-600 font-semibold px-3 py-1 rounded-md transition text-xs">🍱 按餐點發放</button>
+              <button onclick="switchViewMode('person')" id="btn-view-person" class="bg-blue-600 text-white font-semibold px-3 py-1 rounded-md transition text-xs">按個人對帳</button>
+              <button onclick="switchViewMode('item')" id="btn-view-item" class="text-slate-600 font-semibold px-3 py-1 rounded-md transition text-xs">按餐點發放</button>
             </div>
           </div>
         </div>
@@ -300,16 +590,16 @@
         <!-- 工具列 -->
         <div class="flex flex-col sm:flex-row justify-between gap-3 no-print">
           <div class="flex gap-2 items-center">
-            <input type="text" id="filter-name-input" oninput="renderOrdersSection()" placeholder="🔍 搜尋姓名..." class="border border-slate-300 text-sm p-2 rounded-lg outline-none">
+            <input type="text" id="filter-name-input" oninput="renderOrdersSection()" placeholder="搜尋姓名..." class="border border-slate-300 text-sm p-2 rounded-lg outline-none">
             <label class="flex items-center gap-1.5 text-sm text-slate-700 cursor-pointer select-none">
               <input type="checkbox" id="filter-unpaid-only" onchange="renderOrdersSection()" class="rounded text-blue-600"> 僅顯示未付款
             </label>
-            <button type="button" onclick="selectAllUnpaidVisible()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap">☑️ 全選未付款</button>
+            <button type="button" onclick="selectAllUnpaidVisible()" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-2.5 py-2 rounded-lg transition whitespace-nowrap">全選未付款</button>
           </div>
           <div class="flex gap-2">
-            <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">📥 匯出 Excel</button>
-            <button onclick="printCurrentView()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">🖨️ 列印劃單</button>
-            <button onclick="printMergedView()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">🖨️📑 合併列印</button>
+            <button onclick="exportExcel()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">匯出 Excel</button>
+            <button onclick="printCurrentView()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">列印劃單</button>
+            <button onclick="printMergedView()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-sm font-semibold px-3.5 py-2 rounded-lg transition">合併列印</button>
           </div>
         </div>
 
@@ -323,15 +613,15 @@
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-2 gap-2">
           <div>
-            <h2 class="text-lg font-bold text-slate-800">🗂️ 區塊四：歷史資料查詢區</h2>
+            <h2 class="text-lg font-bold text-slate-800">區塊四：歷史資料查詢區</h2>
             <p id="history-menu-label" class="text-xs text-slate-500 mt-0.5"></p>
           </div>
           <div class="flex items-center gap-2">
             <select id="history-date-select" onchange="loadHistoryOrders(this.value)" class="border border-slate-300 p-1.5 rounded-lg text-sm bg-white outline-none min-w-[220px]">
               <option value="">— 請選擇訂購日期 —</option>
             </select>
-            <button type="button" onclick="loadHistoryDates()" title="重新整理日期清單" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">🔄</button>
-            <button type="button" onclick="restoreHistoryToCurrent()" title="把選到的這一團載回區塊三" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">↩️ 載回區塊三</button>
+            <button type="button" onclick="loadHistoryDates()" title="重新整理日期清單" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold transition">重新整理</button>
+            <button type="button" onclick="restoreHistoryToCurrent()" title="把選到的這一團載回區塊三" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">載回區塊三</button>
           </div>
         </div>
 
@@ -347,7 +637,7 @@
         </div>
 
         <div id="history-tools" class="hidden flex gap-2 items-center no-print">
-          <input type="text" id="history-filter-name" oninput="renderHistoryOrders()" placeholder="🔍 搜尋姓名..." class="border border-slate-300 text-sm p-2 rounded-lg outline-none">
+          <input type="text" id="history-filter-name" oninput="renderHistoryOrders()" placeholder="搜尋姓名..." class="border border-slate-300 text-sm p-2 rounded-lg outline-none">
           <span id="history-count" class="text-xs text-slate-500 font-semibold"></span>
         </div>
 
@@ -390,7 +680,7 @@
   <div id="ai-menu-modal" class="hidden fixed inset-0 bg-black/60 z-[45] flex items-center justify-center p-3 no-print">
     <div class="bg-white rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-100">
       <div class="flex items-center justify-between gap-2 border-b px-5 py-3">
-        <h3 class="font-bold text-base text-slate-800">🤖 AI 辨識結果預覽（可直接修改）</h3>
+        <h3 class="font-bold text-base text-slate-800">AI 辨識結果預覽（可直接修改）</h3>
         <button onclick="closeAiMenuModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">✕</button>
       </div>
       <div class="px-5 pt-3 space-y-2">
@@ -417,11 +707,11 @@
         </table>
       </div>
       <div class="flex flex-wrap justify-between gap-2 border-t px-5 py-3">
-        <button onclick="aiMenuAddRow()" class="px-3 py-2 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 transition">➕ 新增一列</button>
+        <button onclick="aiMenuAddRow()" class="px-3 py-2 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 transition">新增一列</button>
         <div class="flex flex-wrap gap-2">
-          <button onclick="aiMenuDownloadExcel()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">📥 另存成 Excel</button>
+          <button onclick="aiMenuDownloadExcel()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">另存成 Excel</button>
           <button onclick="closeAiMenuModal()" class="px-4 py-2 border border-slate-300 text-slate-600 text-sm font-semibold rounded-lg hover:bg-slate-50 transition">取消</button>
-          <button onclick="confirmAiMenuSave()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-lg transition">✅ 確認並儲存為當前菜單</button>
+          <button onclick="confirmAiMenuSave()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-lg transition">確認並儲存為當前菜單</button>
         </div>
       </div>
     </div>
@@ -430,7 +720,7 @@
   <div id="custom-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200">
       <div class="flex items-center gap-2 border-b pb-3">
-        <span class="text-xl">💡</span>
+        
         <h3 id="custom-modal-title" class="font-bold text-base text-slate-800">團購點餐系統 顯示</h3>
       </div>
       <div id="custom-modal-body" class="text-sm text-slate-600 space-y-3">
@@ -446,16 +736,16 @@
   <div id="menu-lightbox-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl w-full h-full sm:max-w-6xl sm:w-[96vw] sm:h-[95vh] p-3 sm:p-4 space-y-2 flex flex-col shadow-2xl relative">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-lg text-slate-800">📄 完整菜單大圖</h3>
+        <h3 class="font-bold text-lg text-slate-800">完整菜單大圖</h3>
         <div class="flex items-center gap-3">
-          <a id="lightbox-open-original" href="#" target="_blank" rel="noopener" class="hidden text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap">🔗 開新分頁看原圖</a>
+          <a id="lightbox-open-original" href="#" target="_blank" rel="noopener" class="hidden text-xs font-semibold text-blue-600 hover:underline whitespace-nowrap">開新分頁看原圖</a>
           <button onclick="closeMenuLightbox()" class="text-slate-400 hover:text-slate-600 font-bold text-2xl px-2">✕</button>
         </div>
       </div>
       <div id="lightbox-content-area" class="flex-1 overflow-auto flex items-start justify-center min-h-[300px] bg-slate-50 rounded-xl p-2">
         <!-- 動態載入圖片或提示 -->
       </div>
-      <p class="text-[11px] text-slate-400 text-center">💡 圖片可縮放捲動查看細節；手機可用雙指縮放，或點右上角連結以瀏覽器原生大小開啟</p>
+      <p class="text-[11px] text-slate-400 text-center">圖片可縮放捲動查看細節；手機可用雙指縮放，或點右上角連結以瀏覽器原生大小開啟</p>
     </div>
   </div>
 
@@ -463,7 +753,7 @@
   <div id="edit-order-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
       <div class="flex justify-between items-center border-b pb-2">
-        <h3 class="font-bold text-lg">✏️ 修改訂單 - <span id="modal-user-name" class="text-blue-600"></span></h3>
+        <h3 class="font-bold text-lg">修改訂單 - <span id="modal-user-name" class="text-blue-600"></span></h3>
         <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 font-bold text-xl">✕</button>
       </div>
 
@@ -471,7 +761,7 @@
 
       <!-- 手動加點區域 -->
       <div class="border-t pt-3 space-y-2">
-        <label class="block text-xs font-bold text-slate-500">➕ 為該同事加點當前菜單品項：</label>
+        <label class="block text-xs font-bold text-slate-500">為該同事加點當前菜單品項：</label>
         <div class="flex gap-2">
           <select id="modal-add-select" class="border border-slate-300 text-sm p-2 rounded-lg flex-1 outline-none"></select>
           <button onclick="startModalItemAdd()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">加點</button>
@@ -491,7 +781,7 @@
   <!-- 2. 修改密碼彈窗 -->
   <div id="password-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-sm w-full p-5 space-y-4 shadow-xl">
-      <h3 class="font-bold text-lg border-b pb-2">🔑 修改管理密碼</h3>
+      <h3 class="font-bold text-lg border-b pb-2">修改管理密碼</h3>
       <div class="space-y-3">
         <div><label class="text-xs font-semibold text-slate-500">舊密碼</label><input type="password" id="pwd-old" class="w-full border border-slate-300 p-2 rounded-lg text-sm outline-none mt-1"></div>
         <div><label class="text-xs font-semibold text-slate-500">新密碼</label><input type="password" id="pwd-new1" class="w-full border border-slate-300 p-2 rounded-lg text-sm outline-none mt-1"></div>
@@ -752,9 +1042,9 @@
         if (cutoff) {
           const val = typeof cutoff.value === 'string' ? cutoff.value.replace(/"/g, '') : cutoff.value;
           document.getElementById('cutoff-time-input').value = val;
-          document.getElementById('broadcast-bar').innerText = val ? `📢 預計 ${val} 結單，請儘速下單！` : `📢 尚未設定結單時間`;
+          document.getElementById('broadcast-bar').innerText = val ? `預計 ${val} 結單，請儘速下單！` : `尚未設定結單時間`;
         } else {
-          document.getElementById('broadcast-bar').innerText = `📢 尚未設定結單時間`;
+          document.getElementById('broadcast-bar').innerText = `尚未設定結單時間`;
         }
         if (status) {
           isOrderingOpen = status.value === 'true' || status.value === true;
@@ -790,12 +1080,12 @@
       const submitBtn = document.getElementById('submit-order-btn');
 
       if (isOrderingOpen) {
-        badge.innerText = '🟢 開放點餐中';
+        badge.innerText = '開放點餐中';
         badge.className = 'font-bold text-emerald-600';
         readonlyBanner.classList.add('hidden');
         submitBtn.disabled = false;
       } else {
-        badge.innerText = '🔴 已結單';
+        badge.innerText = '已結單';
         badge.className = 'font-bold text-rose-600';
         readonlyBanner.classList.remove('hidden');
         submitBtn.disabled = true;
@@ -920,7 +1210,7 @@
         <div class="flex items-start justify-between gap-2">
           <div>
             <p class="text-sm font-bold text-emerald-700">🔔 新訂單進來了！</p>
-            <p class="text-sm text-slate-700 mt-0.5">${escapeHtml(order.user_name || '未具名')} · NT$ ${order.total_price ?? 0}</p>
+            <p class="text-sm text-slate-700 mt-0.5">${escapeHtml(order.user_name || '未具名')} · $${order.total_price ?? 0}</p>
           </div>
           <button type="button" onclick="this.closest('.new-order-toast').remove()" class="text-slate-400 hover:text-slate-600 text-xs leading-none">✕</button>
         </div>
@@ -1510,7 +1800,7 @@
       let total = 0;
       if (userCart.length === 0) {
         container.innerHTML = `<p class="text-slate-400">購物車目前是空的</p>`;
-        document.getElementById('cart-total-price').innerText = `NT$ 0`;
+        document.getElementById('cart-total-price').innerText = `$0`;
         return;
       }
 
@@ -1532,7 +1822,7 @@
           </div>
         `;
       }).join('');
-      document.getElementById('cart-total-price').innerText = `NT$ ${total}`;
+      document.getElementById('cart-total-price').innerText = `$${total}`;
     }
 
     function resetSelectedItemPanel() {
@@ -1824,7 +2114,7 @@
       const navAuthContainer = document.getElementById('nav-auth-container');
       navAuthContainer.innerHTML = `
         <button onclick="toggleAdminAuth()" id="btn-admin-toggle" class="bg-blue-700 hover:bg-blue-800 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1">
-          ⚙️ 團主管理
+          團主管理
         </button>
       `;
 
@@ -1841,7 +2131,7 @@
     async function saveCutoffTime() {
       const val = document.getElementById('cutoff-time-input').value.trim();
       await sb.from('settings').upsert({ key: roomKey('cutoff_time'), value: JSON.stringify(val) });
-      document.getElementById('broadcast-bar').innerText = `📢 預計 ${val} 結單，請儘速下單！`;
+      document.getElementById('broadcast-bar').innerText = `預計 ${val} 結單，請儘速下單！`;
       await showCustomAlert('預計結單時間已廣播！');
     }
 
@@ -3830,5 +4120,27 @@
       </div>
     </div>
   </div>
+
+  <script>
+  /* LUXE-CLEANER：去除動態產生的按鈕/標題上的表情符號 */
+  (function () {
+    var EMOJI = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{2714}\u{2716}-\u{27BF}\u{2B50}\u{2B55}\u{21A9}\u{FE0F}\u{200D}]+\s?/gu;
+    var queued = false;
+    function clean() {
+      document.querySelectorAll('button, label, h1, h2, h3, a').forEach(function (el) {
+        var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n;
+        while ((n = w.nextNode())) {
+          EMOJI.lastIndex = 0;
+          if (EMOJI.test(n.nodeValue)) { EMOJI.lastIndex = 0; n.nodeValue = n.nodeValue.replace(EMOJI, ''); }
+        }
+      });
+    }
+    function schedule() { if (queued) return; queued = true; requestAnimationFrame(function () { queued = false; clean(); }); }
+    document.addEventListener('DOMContentLoaded', function () {
+      clean();
+      new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+  })();
+  </script>
 </body>
 </html>
