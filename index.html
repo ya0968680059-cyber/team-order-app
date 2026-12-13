@@ -175,6 +175,12 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">訂餐方式</label>
               <input type="text" id="input-order-info" placeholder="例如：電話或Line點餐" class="w-full border border-slate-300 p-2 rounded-lg text-xs outline-none bg-white">
             </div>
+            <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="startAiMenuFromUrl()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">🤖 用上方連結 AI 辨識生成菜單</button>
+              <button onclick="document.getElementById('ai-image-input').click()" class="bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">🖼️ 選擇圖片 AI 辨識生成菜單</button>
+              <input type="file" id="ai-image-input" accept="image/*" class="hidden" onchange="startAiMenuFromImage(this)">
+              <p class="sm:col-span-2 text-[11px] text-slate-500 leading-relaxed">💡 辨識完會先出現「預覽視窗」讓你檢查、修改，確認後才會存檔。FB／Line／IG／Google 地圖連結通常抓不到，請改用截圖＋「選擇圖片」。</p>
+            </div>
             <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
               <label for="excel-file-input" class="cursor-pointer bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition text-center truncate flex items-center justify-center gap-1.5">
                 📁 <span id="excel-file-label">選擇檔案</span>
@@ -380,6 +386,47 @@
   <!-- ================= 彈窗模組 (Modals) ================= -->
 
   <!-- 全站自訂彈窗 -->
+  <!-- 【AI 辨識菜單：預覽／修改視窗】 -->
+  <div id="ai-menu-modal" class="hidden fixed inset-0 bg-black/60 z-[45] flex items-center justify-center p-3 no-print">
+    <div class="bg-white rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-100">
+      <div class="flex items-center justify-between gap-2 border-b px-5 py-3">
+        <h3 class="font-bold text-base text-slate-800">🤖 AI 辨識結果預覽（可直接修改）</h3>
+        <button onclick="closeAiMenuModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">✕</button>
+      </div>
+      <div class="px-5 pt-3 space-y-2">
+        <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
+          <label class="text-xs font-semibold text-slate-600 shrink-0">菜單名稱（店家名稱）</label>
+          <input type="text" id="ai-menu-name" class="border border-slate-300 p-2 rounded-lg text-sm flex-1 outline-none focus:ring-2 focus:ring-violet-500">
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">規格／加點格式同 Excel：組與組用 <b>;</b> 分隔、選項用 <b>/</b> 分隔、加減價用 <b>:</b>（例：小/大:10;不辣/小辣）。類別只能選 餐點／飲料／湯品。</p>
+        <p id="ai-menu-count" class="text-xs font-bold text-violet-700"></p>
+      </div>
+      <div class="px-5 py-2 overflow-auto flex-1">
+        <table class="w-full text-xs border-collapse min-w-[760px]">
+          <thead class="bg-slate-100 text-slate-600 sticky top-0">
+            <tr>
+              <th class="p-1.5 text-left w-[22%]">品項</th>
+              <th class="p-1.5 text-left w-[8%]">價格</th>
+              <th class="p-1.5 text-left w-[25%]">規格</th>
+              <th class="p-1.5 text-left w-[27%]">加點</th>
+              <th class="p-1.5 text-left w-[10%]">類別</th>
+              <th class="p-1.5 w-[8%]"></th>
+            </tr>
+          </thead>
+          <tbody id="ai-menu-tbody"></tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap justify-between gap-2 border-t px-5 py-3">
+        <button onclick="aiMenuAddRow()" class="px-3 py-2 border border-slate-300 text-slate-700 text-sm font-semibold rounded-lg hover:bg-slate-50 transition">➕ 新增一列</button>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="aiMenuDownloadExcel()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">📥 另存成 Excel</button>
+          <button onclick="closeAiMenuModal()" class="px-4 py-2 border border-slate-300 text-slate-600 text-sm font-semibold rounded-lg hover:bg-slate-50 transition">取消</button>
+          <button onclick="confirmAiMenuSave()" class="px-4 py-2 bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold rounded-lg transition">✅ 確認並儲存為當前菜單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="custom-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl border border-slate-100 animate-in fade-in zoom-in duration-200">
       <div class="flex items-center gap-2 border-b pb-3">
@@ -2047,6 +2094,90 @@
       await fetchActiveMenu();
     }
 
+    // Excel 一列 → 系統品項物件（Excel 上傳與 AI 辨識預覽共用同一套規則）
+    function buildMenuItemFromRow(row) {
+      const name = row['品項'] || row['餐點'] || row['品名'] || '未命名';
+      const price = parseInt(row['價格'] || row['單價'] || 0);
+      const sizes = parseSpecColumn(row['規格']);
+      const addOns = parseAddOnColumn(row['加點'] || row['加點項目']);
+      const rawCategory = (row['類別'] || row['分類'] || '').toString().trim();
+      const category = rawCategory === '湯品' ? 'soup' : rawCategory === '飲料' ? 'drink' : 'meal';
+      return { name, price, sizes, addOns, category };
+    }
+
+    // 共用：把菜單寫進 Supabase（同名覆蓋、同步其他房間、設為當前啟用）
+    async function saveMenuItemsToDb(menuName, menuItems, menuImageUrl, deliveryThreshold, orderInfo) {
+      const { data: allSameName, error: findError } = await sb.from('menus').select('*').eq('name', menuName);
+      const existingRows = (allSameName || []).filter(r => String(r.room) === ROOM);
+      const otherRoomRows = (allSameName || []).filter(r => String(r.room) !== ROOM);
+      if (findError) {
+        await showCustomAlert(`❌ 檢查現有菜單失敗：${findError.message}`);
+        return false;
+      }
+
+      await sb.from('menus').update({ is_active: false }).eq('room', ROOM).neq('id', '00000000-0000-0000-0000-000000000000');
+
+      const existing = (existingRows && existingRows.length > 0) ? existingRows[0] : null;
+
+      const refRow = existing || otherRoomRows[0] || null;
+      const finalImageUrl = menuImageUrl || (refRow ? (refRow.menu_image_url || '') : '');
+      const finalDeliveryThreshold = deliveryThreshold || (refRow ? (refRow.delivery_threshold || '') : '');
+      const finalOrderInfo = orderInfo || (refRow ? (refRow.order_info || '') : '');
+
+      let error;
+      if (existing) {
+        ({ error } = await sb.from('menus').update({
+          data: menuItems,
+          is_active: true,
+          menu_image_url: finalImageUrl,
+          delivery_threshold: finalDeliveryThreshold,
+          order_info: finalOrderInfo
+        }).eq('id', existing.id));
+      } else {
+        ({ error } = await sb.from('menus').insert({
+          name: menuName,
+          data: menuItems,
+          is_active: true,
+          menu_image_url: finalImageUrl,
+          delivery_threshold: finalDeliveryThreshold,
+          order_info: finalOrderInfo,
+          room: ROOM
+        }));
+      }
+
+      if (error) {
+        await showCustomAlert(`❌ 菜單上傳失敗：${error.message}`);
+        return false;
+      }
+
+      // 其他房間若已有同名菜單，一併同步成最新內容（不改變它們的啟用狀態）
+      if (otherRoomRows.length > 0) {
+        await sb.from('menus').update({
+          data: menuItems,
+          menu_image_url: finalImageUrl,
+          delivery_threshold: finalDeliveryThreshold,
+          order_info: finalOrderInfo
+        }).in('id', otherRoomRows.map(r => r.id));
+      }
+
+      if (existing) {
+        await showCustomAlert(`菜單【${menuName}】已自動覆蓋更新（沿用/更新原本的圖片連結、配送門檻、訂餐方式）並設為當前啟用！`);
+      } else {
+        await showCustomAlert(`菜單【${menuName}】上傳成功並設為當前啟用！（其他房間的菜單清單也看得到這份菜單）`);
+      }
+
+      const fileInput = document.getElementById('excel-file-input');
+      if (fileInput) fileInput.value = '';
+      document.getElementById('excel-file-label').innerText = '選擇檔案';
+      document.getElementById('input-menu-image-url').value = '';
+      document.getElementById('input-delivery-threshold').value = '';
+      document.getElementById('input-order-info').value = '';
+      await fetchActiveMenu();
+      await fetchHistoryMenus();
+      updateRoomSelectLabels();
+      return true;
+    }
+
     function uploadExcelMenu() {
       const fileInput = document.getElementById('excel-file-input');
       const file = fileInput.files[0];
@@ -2066,15 +2197,7 @@
         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
         const json = XLSX.utils.sheet_to_json(firstSheet);
 
-        const menuItems = json.map(row => {
-          const name = row['品項'] || row['餐點'] || row['品名'] || '未命名';
-          const price = parseInt(row['價格'] || row['單價'] || 0);
-          const sizes = parseSpecColumn(row['規格']);
-          const addOns = parseAddOnColumn(row['加點'] || row['加點項目']);
-          const rawCategory = (row['類別'] || row['分類'] || '').toString().trim();
-          const category = rawCategory === '湯品' ? 'soup' : rawCategory === '飲料' ? 'drink' : 'meal';
-          return { name, price, sizes, addOns, category };
-        }).filter(i => i.name && i.name !== '未命名' && i.price >= 0);
+        const menuItems = json.map(buildMenuItemFromRow).filter(i => i.name && i.name !== '未命名' && i.price >= 0);
 
         if (menuItems.length === 0) {
           await showCustomAlert('未解析到有效品項，請確認 Excel 欄位名稱是否為「品項」與「價格」！');
@@ -2082,75 +2205,169 @@
         }
 
         const menuName = file.name.replace(/\.[^/.]+$/, "");
-
-        const { data: allSameName, error: findError } = await sb.from('menus').select('*').eq('name', menuName);
-        const existingRows = (allSameName || []).filter(r => String(r.room) === ROOM);
-        const otherRoomRows = (allSameName || []).filter(r => String(r.room) !== ROOM);
-        if (findError) {
-          await showCustomAlert(`❌ 檢查現有菜單失敗：${findError.message}`);
-          return;
-        }
-
-        await sb.from('menus').update({ is_active: false }).eq('room', ROOM).neq('id', '00000000-0000-0000-0000-000000000000');
-
-        const existing = (existingRows && existingRows.length > 0) ? existingRows[0] : null;
-
-        const refRow = existing || otherRoomRows[0] || null;
-        const finalImageUrl = menuImageUrl || (refRow ? (refRow.menu_image_url || '') : '');
-        const finalDeliveryThreshold = deliveryThreshold || (refRow ? (refRow.delivery_threshold || '') : '');
-        const finalOrderInfo = orderInfo || (refRow ? (refRow.order_info || '') : '');
-
-        let error;
-        if (existing) {
-          ({ error } = await sb.from('menus').update({
-            data: menuItems,
-            is_active: true,
-            menu_image_url: finalImageUrl,
-            delivery_threshold: finalDeliveryThreshold,
-            order_info: finalOrderInfo
-          }).eq('id', existing.id));
-        } else {
-          ({ error } = await sb.from('menus').insert({
-            name: menuName,
-            data: menuItems,
-            is_active: true,
-            menu_image_url: finalImageUrl,
-            delivery_threshold: finalDeliveryThreshold,
-            order_info: finalOrderInfo,
-            room: ROOM
-          }));
-        }
-
-        if (error) {
-          await showCustomAlert(`❌ 菜單上傳失敗：${error.message}`);
-          return;
-        }
-
-        // 其他房間若已有同名菜單，一併同步成最新內容（不改變它們的啟用狀態）
-        if (otherRoomRows.length > 0) {
-          await sb.from('menus').update({
-            data: menuItems,
-            menu_image_url: finalImageUrl,
-            delivery_threshold: finalDeliveryThreshold,
-            order_info: finalOrderInfo
-          }).in('id', otherRoomRows.map(r => r.id));
-        }
-
-        if (existing) {
-          await showCustomAlert(`菜單【${menuName}】已自動覆蓋更新（沿用/更新原本的圖片連結、配送門檻、訂餐方式）並設為當前啟用！`);
-        } else {
-          await showCustomAlert(`菜單【${menuName}】上傳成功並設為當前啟用！（其他房間的菜單清單也看得到這份菜單）`);
-        }
-        fileInput.value = '';
-        document.getElementById('excel-file-label').innerText = '選擇檔案';
-        document.getElementById('input-menu-image-url').value = '';
-        document.getElementById('input-delivery-threshold').value = '';
-        document.getElementById('input-order-info').value = '';
-        await fetchActiveMenu();
-        await fetchHistoryMenus();
-        updateRoomSelectLabels();
+        await saveMenuItemsToDb(menuName, menuItems, menuImageUrl, deliveryThreshold, orderInfo);
       };
       reader.readAsArrayBuffer(file);
+    }
+
+    // ================= AI 辨識菜單（連結／圖片 → 預覽 → 存檔） =================
+    let aiMenuSourceUrl = '';   // 若是用「圖片網址」辨識，存檔時順便當作菜單圖片連結
+
+    function setAiBusy(isBusy) {
+      document.querySelectorAll('button[onclick^="startAiMenu"]').forEach(b => {
+        b.disabled = isBusy;
+        b.classList.toggle('opacity-50', isBusy);
+        b.classList.toggle('cursor-wait', isBusy);
+      });
+    }
+
+    async function callParseMenuApi(payload) {
+      setAiBusy(true);
+      try {
+        const resp = await fetch('/api/parse-menu', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        let result = null;
+        try { result = await resp.json(); } catch (_) {}
+        if (!resp.ok || !result || result.error) {
+          await showCustomAlert(`❌ AI 辨識失敗：${(result && result.error) || ('HTTP ' + resp.status)}`);
+          return null;
+        }
+        return result;
+      } catch (err) {
+        await showCustomAlert(`❌ 無法連線到辨識服務：${err.message}\n（本機直接開 html 檔無法使用，請在 Vercel 網址下操作）`);
+        return null;
+      } finally {
+        setAiBusy(false);
+      }
+    }
+
+    async function startAiMenuFromUrl() {
+      const url = document.getElementById('input-menu-image-url').value.trim();
+      if (!/^https?:\/\//i.test(url)) {
+        await showCustomAlert('請先在「菜單圖片連結／店家點餐頁連結」欄位貼上以 http:// 或 https:// 開頭的網址！');
+        return;
+      }
+      await showCustomAlert('🤖 開始辨識，通常需要 10～40 秒，請按「確定」後稍候，完成會自動跳出預覽視窗。');
+      const result = await callParseMenuApi({ url });
+      if (!result) return;
+      aiMenuSourceUrl = /\.(png|jpe?g|webp|gif)(\?|#|$)/i.test(url) ? url : '';
+      openAiMenuModal(result);
+    }
+
+    // 圖片縮到最長邊 1800px、轉 JPEG，避免超過 Vercel 4.5MB 請求上限
+    function compressImageToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          const MAX = 1800;
+          const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(objUrl);
+          resolve(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]);
+        };
+        img.onerror = () => { URL.revokeObjectURL(objUrl); reject(new Error('無法讀取這張圖片')); };
+        img.src = objUrl;
+      });
+    }
+
+    async function startAiMenuFromImage(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      let b64;
+      try {
+        b64 = await compressImageToBase64(file);
+      } catch (err) {
+        await showCustomAlert(`❌ ${err.message}`);
+        return;
+      }
+      await showCustomAlert('🤖 開始辨識，通常需要 10～40 秒，請按「確定」後稍候，完成會自動跳出預覽視窗。');
+      const result = await callParseMenuApi({ imageBase64: b64, mediaType: 'image/jpeg' });
+      if (!result) return;
+      aiMenuSourceUrl = '';
+      openAiMenuModal(result);
+    }
+
+    function aiEsc(v) {
+      return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function aiMenuRowHtml(it) {
+      const cat = ['餐點', '飲料', '湯品'].includes(it.category) ? it.category : '餐點';
+      const inp = 'w-full border border-slate-300 rounded px-1.5 py-1 text-xs outline-none focus:ring-1 focus:ring-violet-500';
+      return `<tr class="ai-row border-b border-slate-100">
+        <td class="p-1"><input class="${inp}" data-f="name" value="${aiEsc(it.name)}"></td>
+        <td class="p-1"><input class="${inp}" data-f="price" inputmode="numeric" value="${aiEsc(it.price)}"></td>
+        <td class="p-1"><input class="${inp}" data-f="spec" value="${aiEsc(it.spec)}"></td>
+        <td class="p-1"><input class="${inp}" data-f="addon" value="${aiEsc(it.addon)}"></td>
+        <td class="p-1"><select class="${inp}" data-f="category">${['餐點', '飲料', '湯品'].map(c => `<option value="${c}"${c === cat ? ' selected' : ''}>${c}</option>`).join('')}</select></td>
+        <td class="p-1 text-center"><button onclick="this.closest('tr').remove();updateAiMenuCount()" class="text-rose-500 hover:text-rose-700 text-xs font-bold">刪除</button></td>
+      </tr>`;
+    }
+
+    function openAiMenuModal(result) {
+      document.getElementById('ai-menu-name').value = (result.storeName || '').trim();
+      document.getElementById('ai-menu-tbody').innerHTML = (result.items || []).map(aiMenuRowHtml).join('');
+      updateAiMenuCount();
+      document.getElementById('ai-menu-modal').classList.remove('hidden');
+    }
+
+    function closeAiMenuModal() {
+      document.getElementById('ai-menu-modal').classList.add('hidden');
+    }
+
+    function updateAiMenuCount() {
+      const n = document.querySelectorAll('#ai-menu-tbody tr.ai-row').length;
+      document.getElementById('ai-menu-count').innerText = `共辨識出 ${n} 個品項，請逐項確認價格、規格與加點是否正確。`;
+    }
+
+    function aiMenuAddRow() {
+      document.getElementById('ai-menu-tbody').insertAdjacentHTML('beforeend', aiMenuRowHtml({ name: '', price: '', spec: '', addon: '', category: '餐點' }));
+      updateAiMenuCount();
+    }
+
+    // 從預覽表格讀出「Excel 格式」的列
+    function collectAiMenuRows() {
+      return Array.from(document.querySelectorAll('#ai-menu-tbody tr.ai-row')).map(tr => {
+        const g = f => tr.querySelector(`[data-f="${f}"]`).value.trim();
+        return { '品項': g('name'), '價格': g('price'), '規格': g('spec'), '加點': g('addon'), '類別': g('category') };
+      }).filter(r => r['品項']);
+    }
+
+    async function aiMenuDownloadExcel() {
+      const rows = collectAiMenuRows();
+      if (!rows.length) { await showCustomAlert('目前沒有任何品項可匯出！'); return; }
+      const name = document.getElementById('ai-menu-name').value.trim() || '菜單';
+      const ws = XLSX.utils.json_to_sheet(rows.map(r => ({ ...r, '價格': parseInt(r['價格']) || 0 })));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, '菜單');
+      XLSX.writeFile(wb, `${name}.xlsx`);
+    }
+
+    async function confirmAiMenuSave() {
+      const menuName = document.getElementById('ai-menu-name').value.trim();
+      if (!menuName) { await showCustomAlert('請輸入菜單名稱（店家名稱）！'); return; }
+      const rows = collectAiMenuRows();
+      const menuItems = rows.map(buildMenuItemFromRow).filter(i => i.name && i.name !== '未命名' && i.price >= 0);
+      if (!menuItems.length) { await showCustomAlert('沒有有效品項（品項名稱與價格不可空白）！'); return; }
+
+      const urlField = document.getElementById('input-menu-image-url').value.trim();
+      const menuImageUrl = urlField || aiMenuSourceUrl;
+      const deliveryThreshold = document.getElementById('input-delivery-threshold').value.trim();
+      const orderInfo = document.getElementById('input-order-info').value.trim();
+
+      const ok = await saveMenuItemsToDb(menuName, menuItems, menuImageUrl, deliveryThreshold, orderInfo);
+      if (ok) closeAiMenuModal();
     }
 
     async function fetchHistoryMenus() {
