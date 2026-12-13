@@ -1,11 +1,14 @@
 // Vercel Serverless Function：POST /api/parse-menu
 // 輸入：{ url } 或 { imageBase64, mediaType }
 // 輸出：{ storeName, items: [{ name, price, spec, addon, category }] }
-// 需要在 Vercel 設定環境變數 ANTHROPIC_API_KEY（選填：ANTHROPIC_MODEL）
+// 使用 Google Gemini API（免費額度）。需在 Vercel 設定環境變數 GEMINI_API_KEY（選填：GEMINI_MODEL）
 
-const MODEL = process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5';
+// 依序嘗試：若某個模型不存在(404)或今日免費額度用完(429)，自動換下一個
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash']
+  .filter(Boolean)
+  .filter((m, i, a) => a.indexOf(m) === i);
 
-const SYSTEM_PROMPT = `你是菜單數位化助理。請仔細檢視提供的菜單（圖片、PDF 或網頁文字），把所有品項整理成固定的 5 個欄位，並呼叫 save_menu 工具回傳。
+const SYSTEM_PROMPT = `你是菜單數位化助理。請仔細檢視提供的菜單（圖片、PDF 或網頁文字），把所有品項整理成固定的 5 個欄位，並以 JSON 回傳。
 
 欄位規則：
 1. name（品項）：只留中文，若有英文、越南文等其他語言一律不要。
@@ -22,30 +25,26 @@ const SYSTEM_PROMPT = `你是菜單數位化助理。請仔細檢視提供的菜
 - 看不清楚或不確定的內容不要亂猜，寧可留空。
 - store_name 填店家名稱，看不出來就填空字串。`;
 
-const TOOL = {
-  name: 'save_menu',
-  description: '回傳整理好的菜單',
-  input_schema: {
-    type: 'object',
-    properties: {
-      store_name: { type: 'string', description: '店家名稱（中文）' },
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    store_name: { type: 'STRING' },
+    items: {
+      type: 'ARRAY',
       items: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            name: { type: 'string' },
-            price: { type: 'number' },
-            spec: { type: 'string' },
-            addon: { type: 'string' },
-            category: { type: 'string', enum: ['餐點', '飲料', '湯品'] }
-          },
-          required: ['name', 'price', 'spec', 'addon', 'category']
-        }
+        type: 'OBJECT',
+        properties: {
+          name: { type: 'STRING' },
+          price: { type: 'NUMBER' },
+          spec: { type: 'STRING' },
+          addon: { type: 'STRING' },
+          category: { type: 'STRING', enum: ['餐點', '飲料', '湯品'] }
+        },
+        required: ['name', 'price', 'spec', 'addon', 'category']
       }
-    },
-    required: ['store_name', 'items']
-  }
+    }
+  },
+  required: ['store_name', 'items']
 };
 
 // 擋掉內網／本機位址，避免被拿來打內部服務（SSRF）
@@ -98,10 +97,10 @@ async function buildContentFromUrl(rawUrl) {
   if (ctype.startsWith('image/')) {
     const mt = ctype.split(';')[0].trim();
     if (!['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(mt)) throw new Error('不支援的圖片格式：' + mt);
-    return [{ type: 'image', source: { type: 'base64', media_type: mt, data: buf.toString('base64') } }];
+    return [{ inlineData: { mimeType: mt, data: buf.toString('base64') } }];
   }
   if (ctype.includes('application/pdf')) {
-    return [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: buf.toString('base64') } }];
+    return [{ inlineData: { mimeType: 'application/pdf', data: buf.toString('base64') } }];
   }
 
   // 一般網頁：取文字；文字太少代表是動態載入或需登入的頁面
@@ -109,7 +108,7 @@ async function buildContentFromUrl(rawUrl) {
   if (text.length < 150) {
     throw new Error('這個網頁抓不到足夠的菜單文字（可能需登入或是動態載入），請改用菜單截圖上傳');
   }
-  return [{ type: 'text', text: '以下是店家點餐網頁擷取到的文字內容：\n\n' + text }];
+  return [{ text: '以下是店家點餐網頁擷取到的文字內容：\n\n' + text }];
 }
 
 module.exports = async function handler(req, res) {
@@ -117,9 +116,9 @@ module.exports = async function handler(req, res) {
     res.status(405).json({ error: 'Method Not Allowed' });
     return;
   }
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    res.status(500).json({ error: '伺服器尚未設定 ANTHROPIC_API_KEY 環境變數' });
+    res.status(500).json({ error: '伺服器尚未設定 GEMINI_API_KEY 環境變數' });
     return;
   }
 
@@ -128,41 +127,56 @@ module.exports = async function handler(req, res) {
     let content;
     if (body.imageBase64) {
       const mt = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(body.mediaType) ? body.mediaType : 'image/jpeg';
-      content = [{ type: 'image', source: { type: 'base64', media_type: mt, data: body.imageBase64 } }];
+      content = [{ inlineData: { mimeType: mt, data: body.imageBase64 } }];
     } else if (body.url) {
       content = await buildContentFromUrl(String(body.url));
     } else {
       res.status(400).json({ error: '請提供 url 或 imageBase64' });
       return;
     }
-    content.push({ type: 'text', text: '請辨識這份菜單，並呼叫 save_menu 回傳完整品項。' });
+    content.push({ text: '請辨識這份菜單，並依規定的 JSON 格式回傳完整品項。' });
 
-    const apiResp = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01'
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 16000,
-        system: SYSTEM_PROMPT,
-        tools: [TOOL],
-        tool_choice: { type: 'tool', name: 'save_menu' },
-        messages: [{ role: 'user', content }]
-      })
-    });
-    const data = await apiResp.json();
-    if (!apiResp.ok) {
-      res.status(502).json({ error: (data && data.error && data.error.message) || ('Anthropic API HTTP ' + apiResp.status) });
+    let parsed = null;
+    let lastErr = '';
+    for (const model of MODELS) {
+      const apiResp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents: [{ role: 'user', parts: content }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: RESPONSE_SCHEMA,
+              temperature: 0.1,
+              maxOutputTokens: 16000
+            }
+          })
+        }
+      );
+      const data = await apiResp.json().catch(() => ({}));
+      if (!apiResp.ok) {
+        lastErr = (data && data.error && data.error.message) || ('Gemini API HTTP ' + apiResp.status);
+        if (apiResp.status === 404 || apiResp.status === 429 || apiResp.status === 503) continue; // 換下一個模型
+        res.status(502).json({ error: lastErr });
+        return;
+      }
+      const txt = (((data.candidates || [])[0] || {}).content || {}).parts;
+      const raw = Array.isArray(txt) ? txt.map(p => p.text || '').join('') : '';
+      try {
+        parsed = JSON.parse(raw.replace(/^```json\s*|```$/g, '').trim());
+        break;
+      } catch (_) {
+        lastErr = 'AI 回傳的內容格式不正確，請換一張更清楚的圖片再試';
+      }
+    }
+    if (!parsed) {
+      res.status(502).json({ error: lastErr.includes('quota') || lastErr.includes('exhausted') ? '今日 Gemini 免費額度已用完，請明天再試（或稍候一分鐘再試）。' : (lastErr || 'AI 沒有回傳可用的內容') });
       return;
     }
-    const tu = (data.content || []).find(c => c.type === 'tool_use');
-    if (!tu || !tu.input) {
-      res.status(502).json({ error: 'AI 沒有回傳可用的菜單內容，請換一張更清楚的圖片再試' });
-      return;
-    }
+    const tu = { input: parsed };
 
     const items = (Array.isArray(tu.input.items) ? tu.input.items : [])
       .map(i => ({
