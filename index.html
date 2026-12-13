@@ -320,73 +320,6 @@ html body #ai-menu-modal thead { background: var(--paper2) !important; }
 html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem !important; }
 
   </style>
-  <style>
-/* ===== XMAS-THEME：聖誕節覆蓋層（活動結束後換回 index_elegant.html 即可）===== */
-:root {
-  --paper: #FBF6EE;
-  --paper2: #F2EADD;
-  --ink: #2B2523;
-  --olive: #1F4D3A;        /* 松針綠：主要動作 */
-  --olive-d: #163A2B;
-  --olive-t: rgba(31, 77, 58, .08);
-  --clay: #A3262A;         /* 莓果紅：重點與刪除 */
-  --clay-t: rgba(163, 38, 42, .08);
-  --gold: #8F6B1E;         /* 黃銅金：數字與提示 */
-  --gold-t: rgba(201, 162, 75, .18);
-}
-
-/* 頂部：拐杖糖斜紋細帶（全站唯一的大裝飾） */
-html body header { position: sticky; border-bottom: 0 !important; }
-html body header::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
-  background: repeating-linear-gradient(135deg, #A3262A 0 9px, #FBF6EE 9px 18px, #1F4D3A 18px 27px, #FBF6EE 27px 36px);
-}
-html body header select::before { content: ""; }
-html body header #broadcast-bar::after {
-  content: "　聖誕快樂";
-  font-family: var(--serif);
-  color: var(--clay);
-  letter-spacing: .2em;
-}
-
-/* 送出訂單：莓果紅，作為節慶主視覺按鈕 */
-html body #submit-order-btn {
-  background-color: var(--clay) !important;
-  border-color: var(--clay) !important;
-  color: #FBF6EE !important;
-}
-html body #submit-order-btn:hover { background-color: #82191d !important; border-color: #82191d !important; }
-html body #submit-order-btn:disabled {
-  background-color: rgba(44, 42, 41, .06) !important;
-  border-color: transparent !important;
-  color: var(--faint) !important;
-}
-
-/* 區塊標題前的小星芒 */
-html body #user-section h2::before, html body #admin-section h2::before {
-  content: "✦"; color: #B8923A; font-size: .7em; margin-right: .6em; vertical-align: .12em;
-}
-
-/* 飄雪（純裝飾，不擋操作） */
-#xmas-snow { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 35; }
-#xmas-snow i {
-  position: absolute; top: -12px; border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 0 0 .5px rgba(31, 77, 58, .28), 0 0 3px rgba(31, 77, 58, .18);
-  animation: xmasFall linear infinite;
-  will-change: transform;
-}
-@keyframes xmasFall {
-  0%   { transform: translate3d(0, -4vh, 0); opacity: 0; }
-  8%   { opacity: .95; }
-  50%  { transform: translate3d(var(--sway), 52vh, 0); }
-  100% { transform: translate3d(calc(var(--sway) * -.4), 106vh, 0); opacity: .9; }
-}
-@media (prefers-reduced-motion: reduce) { #xmas-snow { display: none; } }
-@media print { #xmas-snow { display: none; } }
-
-</style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
@@ -4206,25 +4139,6 @@ html body #user-section h2::before, html body #admin-section h2::before {
     document.addEventListener('DOMContentLoaded', function () {
       clean();
       new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true });
-    });
-  })();
-  </script>
-
-  <script>
-  /* XMAS-SNOW：飄雪裝飾；使用者設定減少動態時不啟動 */
-  (function () {
-    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.addEventListener('DOMContentLoaded', function () {
-      var box = document.createElement('div'); box.id = 'xmas-snow'; box.setAttribute('aria-hidden', 'true');
-      var n = window.innerWidth < 640 ? 18 : 32;
-      for (var k = 0; k < n; k++) {
-        var f = document.createElement('i'), s = 3 + Math.random() * 4;
-        f.style.cssText = 'left:' + (Math.random() * 100) + '%;width:' + s + 'px;height:' + s + 'px;' +
-          'animation-duration:' + (12 + Math.random() * 14) + 's;animation-delay:-' + (Math.random() * 20) + 's;' +
-          '--sway:' + ((Math.random() * 60 - 30) | 0) + 'px;';
-        box.appendChild(f);
-      }
-      document.body.appendChild(box);
     });
   })();
   </script>
