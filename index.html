@@ -1364,10 +1364,11 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
         roomIds.forEach(id => {
           const optionEl = document.getElementById(`room-option-${id}`);
           if (!optionEl) return;
-          const nick = toNick(contactMap[id]);
-          const label = nick ? `${nick}の揪團` : ((id === 'default') ? '團購' : `團購${id}`);
           // 尚未設定過開關狀態時，預設視為「開放點餐中」（與 fetchSettings 邏輯一致）
           const isOpen = statusMap.hasOwnProperty(id) ? statusMap[id] : true;
+          // 只有「開放點餐中」才顯示開團者名字；結單後恢復成原本的「團購」／「團購N」
+          const nick = isOpen ? toNick(contactMap[id]) : '';
+          const label = nick ? `${nick}の揪團` : ((id === 'default') ? '團購' : `團購${id}`);
           if (isOpen) {
             const menuName = menuMap[id];
             const dateStr = formatShortDate(dateMap[id]);
