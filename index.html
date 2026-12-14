@@ -1307,12 +1307,14 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
       const roomIds = ['default','1','2','3','4','5','6','7','8','9'];
       const statusKeys = roomIds.map(id => `is_active_room_${id}`);
       const dateKeys = roomIds.map(id => `info_date_room_${id}`);
+      const contactKeys = roomIds.map(id => `info_contact_room_${id}`);
 
       try {
-        const [{ data: settingsData }, { data: menusData }, { data: dateData }] = await Promise.all([
+        const [{ data: settingsData }, { data: menusData }, { data: dateData }, { data: contactData }] = await Promise.all([
           sb.from('settings').select('*').in('key', statusKeys),
           sb.from('menus').select('room,name,is_active').eq('is_active', true).in('room', roomIds),
-          sb.from('settings').select('*').in('key', dateKeys)
+          sb.from('settings').select('*').in('key', dateKeys),
+          sb.from('settings').select('*').in('key', contactKeys)
         ]);
 
         const statusMap = {};
@@ -1342,16 +1344,34 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
           }
         });
 
+        // 讀取每個團購房間的「訂購人」(開團者)，顯示成「梓恩の揪團」（3 字以上的姓名去掉姓氏）
+        const contactMap = {};
+        (contactData || []).forEach(s => {
+          const m = String(s.key).match(/^info_contact_room_(default|\d+)$/);
+          if (m) {
+            let val = s.value;
+            if (typeof val === 'string') {
+              try { val = JSON.parse(val); } catch (e) { val = val.replace(/^"|"$/g, ''); }
+            }
+            contactMap[m[1]] = String(val || '').trim();
+          }
+        });
+        const toNick = n => {
+          const chars = Array.from(n || '');
+          return chars.length >= 3 ? chars.slice(1).join('') : chars.join('');
+        };
+
         roomIds.forEach(id => {
           const optionEl = document.getElementById(`room-option-${id}`);
           if (!optionEl) return;
-          const label = (id === 'default') ? '團購' : `團購${id}`;
+          const nick = toNick(contactMap[id]);
+          const label = nick ? `${nick}の揪團` : ((id === 'default') ? '團購' : `團購${id}`);
           // 尚未設定過開關狀態時，預設視為「開放點餐中」（與 fetchSettings 邏輯一致）
           const isOpen = statusMap.hasOwnProperty(id) ? statusMap[id] : true;
           if (isOpen) {
             const menuName = menuMap[id];
             const dateStr = formatShortDate(dateMap[id]);
-            optionEl.innerText = menuName ? `${label}：${dateStr}【${menuName}】` : label;
+            optionEl.innerText = menuName ? `${label}｜${dateStr}【${menuName}】` : label;
           } else {
             optionEl.innerText = label;
           }
