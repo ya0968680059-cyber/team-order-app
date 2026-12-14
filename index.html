@@ -146,8 +146,9 @@ html body .room-title {
 .room-title svg { width: .3em; height: .3em; opacity: .75; margin-top: .3em; flex: none; }
 /* 真正的下拉選單疊在標題上、完全透明，點標題即可切換團購 */
 html body .room-title select {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%;
+  position: absolute; top: 0; left: 0;
+  /* 透明選單比標題寬，展開的清單才能完整顯示「團購5：12/15【阿琴】」這類長名稱 */
+  width: max(100%, min(400px, calc(100vw - 40px))); height: 100%;
   opacity: 0; cursor: pointer;
   font-size: 16px;
   border: 0 !important;
