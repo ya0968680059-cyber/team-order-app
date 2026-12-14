@@ -142,13 +142,13 @@ html body .room-title {
   color: var(--cream-ink) !important;
   text-shadow: 0 2px 14px rgba(0, 0, 0, .35);
   white-space: nowrap;
+  max-width: 100%;
 }
 .room-title svg { width: .3em; height: .3em; opacity: .75; margin-top: .3em; flex: none; }
 /* 真正的下拉選單疊在標題上、完全透明，點標題即可切換團購 */
 html body .room-title select {
-  position: absolute; top: 0; left: 0;
-  /* 透明選單比標題寬，展開的清單才能完整顯示「團購5：12/15【阿琴】」這類長名稱 */
-  width: max(100%, min(400px, calc(100vw - 40px))); height: 100%;
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
   opacity: 0; cursor: pointer;
   font-size: 16px;
   border: 0 !important;
@@ -671,8 +671,6 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
             <option value="9" id="room-option-9">團購9</option>
           </select>
         </span>
-        <span class="hero-divider" aria-hidden="true"></span>
-        <span class="hero-tag"><span class="en">GROUP BUY</span><span class="zh">一起分享 · 更美味</span></span>
         <span id="app-title-text" class="hidden"></span>
       </h1>
       <p id="broadcast-bar">載入廣播資訊中...</p>
@@ -1358,10 +1356,35 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
             optionEl.innerText = label;
           }
         });
+        updateRoomTitleText();
       } catch (e) {
         console.error('更新團購下拉選單顯示名稱失敗:', e);
       }
     }
+
+    // 頁首大標題直接顯示目前團購的完整名稱（例如：團購5：12/15【阿琴】），名稱太長時自動縮小字體
+    function updateRoomTitleText() {
+      const titleEl = document.getElementById('room-title-text');
+      const opt = document.getElementById(`room-option-${ROOM}`) || document.getElementById('room-option-default');
+      if (!titleEl) return;
+      const text = (ROOM === 'default' ? document.getElementById('room-option-default') : opt)?.innerText
+        || ((ROOM === 'default') ? '團購' : `團購${ROOM}`);
+      titleEl.innerText = text;
+      fitRoomTitle();
+    }
+    function fitRoomTitle() {
+      const titleEl = document.getElementById('room-title-text');
+      const box = titleEl && titleEl.parentElement;
+      if (!box) return;
+      const isMobile = window.innerWidth <= 719;
+      const maxSize = isMobile ? 41 : Math.min(window.innerWidth * 0.049, 62);
+      const avail = isMobile ? window.innerWidth - 44 - 40 : window.innerWidth * 0.80 - 40;
+      const len = Array.from(titleEl.innerText).length;
+      // 每個字約佔 1.1 倍字級（含字距）
+      const size = Math.max(16, Math.min(maxSize, avail / (len * 1.1)));
+      box.style.fontSize = size + 'px';
+    }
+    window.addEventListener('resize', fitRoomTitle);
 
     // 將「外送日期」(YYYY-MM-DD) 轉成簡短顯示格式，例如：9/7（沒有設定日期就回傳空字串）
     function formatShortDate(dateStr) {
