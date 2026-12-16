@@ -811,7 +811,9 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
               <label class="block text-xs font-semibold text-slate-600 mb-1">訂餐方式</label>
               <input type="text" id="input-order-info" placeholder="例如：電話或Line點餐" class="w-full border border-slate-300 p-2 rounded-lg text-xs outline-none bg-white">
             </div>
-            <div class="md:col-span-3 grid grid-cols-1 gap-2">
+            <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="startAiMenuFromPicker()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">上傳菜單圖片並 AI 辨識</button>
+              <input type="file" id="menu-image-file-input" accept="image/*" class="hidden" onchange="startAiMenuFromImage(this)">
               <button onclick="startAiMenuFromUrl()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">用上方連結 AI 辨識生成菜單</button>
             </div>
             <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -2968,6 +2970,23 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
       });
     }
 
+    function startAiMenuFromPicker() {
+      document.getElementById('menu-image-file-input').click();
+    }
+
+    // 上傳到 Supabase 的 menu-images，回傳公開連結
+    async function uploadMenuImage(b64) {
+      const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+      // 檔名：民國年月日-時分秒.jpg，例如 1151217-063000.jpg
+      const d = new Date();
+      const p = n => String(n).padStart(2, '0');
+      const fileName = `${d.getFullYear() - 1911}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+      const bucket = sb.storage.from('menu-images');
+      const { error } = await bucket.upload(fileName, bytes, { contentType: 'image/jpeg' });
+      if (error) throw error;
+      return bucket.getPublicUrl(fileName).data.publicUrl;
+    }
+
     async function startAiMenuFromImage(input) {
       const file = input.files && input.files[0];
       input.value = '';
@@ -2979,10 +2998,20 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
         await showCustomAlert(`❌ ${err.message}`);
         return;
       }
-      await showCustomAlert('🤖 開始辨識，通常需要 10～40 秒，請按「確定」後稍候，完成會自動跳出預覽視窗。');
+      setAiBusy(true);
+      let imageUrl;
+      try {
+        imageUrl = await uploadMenuImage(b64);
+      } catch (err) {
+        setAiBusy(false);
+        await showCustomAlert(`❌ 圖片上傳失敗：${err.message}`);
+        return;
+      }
+      document.getElementById('input-menu-image-url').value = imageUrl;
+      await showCustomAlert('✅ 圖片已上傳！🤖 接著開始辨識，通常需要 10～40 秒，請按「確定」後稍候，完成會自動跳出預覽視窗。');
       const result = await callParseMenuApi({ imageBase64: b64, mediaType: 'image/jpeg' });
       if (!result) return;
-      aiMenuSourceUrl = '';
+      aiMenuSourceUrl = imageUrl;
       openAiMenuModal(result);
     }
 
