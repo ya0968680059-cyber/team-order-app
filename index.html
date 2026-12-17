@@ -812,7 +812,7 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
               <input type="text" id="input-order-info" placeholder="例如：電話或Line點餐" class="w-full border border-slate-300 p-2 rounded-lg text-xs outline-none bg-white">
             </div>
             <div class="md:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button onclick="startAiMenuFromPicker()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">上傳菜單圖片並 AI 辨識</button>
+              <button onclick="startAiMenuFromPicker()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">上傳菜單圖片並產生連結</button>
               <input type="file" id="menu-image-file-input" accept="image/*" class="hidden" onchange="startAiMenuFromImage(this)">
               <button onclick="startAiMenuFromUrl()" class="bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold px-5 py-2.5 rounded-lg shadow-sm transition">用上方連結 AI 辨識生成菜單</button>
             </div>
@@ -822,7 +822,7 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
               </label>
               <input type="file" id="excel-file-input" accept=".xlsx, .xls" class="hidden" onchange="document.getElementById('excel-file-label').innerText = this.files[0] ? this.files[0].name : '選擇檔案';">
               <button onclick="updateMenuInfoOnly()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">只更新資訊（免上傳檔案）</button>
-              <button onclick="uploadExcelMenu()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">上傳新 Excel 菜單並儲存資訊</button>
+              <button onclick="uploadExcelMenu()" class="bg-slate-700 hover:bg-slate-800 text-white text-sm font-bold px-5 py-2 rounded-lg shadow-sm transition">上傳新 Excel 菜單並儲存資訊</button>
             </div>
           </div>
 
@@ -3008,11 +3008,8 @@ html body #ai-menu-modal td, html body #ai-menu-modal th { padding: .5rem .4rem 
         return;
       }
       document.getElementById('input-menu-image-url').value = imageUrl;
-      await showCustomAlert('✅ 圖片已上傳！🤖 接著開始辨識，通常需要 10～40 秒，請按「確定」後稍候，完成會自動跳出預覽視窗。');
-      const result = await callParseMenuApi({ imageBase64: b64, mediaType: 'image/jpeg' });
-      if (!result) return;
-      aiMenuSourceUrl = imageUrl;
-      openAiMenuModal(result);
+      setAiBusy(false);
+      await showCustomAlert('✅ 圖片已上傳，連結已填入「菜單圖片連結」欄位。\n要辨識菜單請按「用上方連結 AI 辨識生成菜單」；只要更換圖片請按「只更新資訊」。');
     }
 
     function aiEsc(v) {
