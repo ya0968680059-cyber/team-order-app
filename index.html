@@ -196,6 +196,23 @@ html body .site-hero #nav-auth-container button:hover {
   background: var(--olive) !important;
   border-color: var(--gold-l) !important;
 }
+/* 「切換風格」下拉選單 */
+html body .site-hero .theme-dropdown { position: relative; }
+html body .site-hero .theme-menu {
+  display: none; position: absolute; top: calc(100% + 8px); right: 0; min-width: 9.5rem;
+  background: rgba(20, 40, 31, .96); border: 1px solid rgba(201, 169, 106, .6);
+  border-radius: 14px; padding: .35rem; z-index: 30;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .3); backdrop-filter: blur(6px);
+}
+html body .site-hero .theme-menu.open { display: block; }
+html body .site-hero .theme-opt {
+  color: var(--cream-ink); font-size: .82rem; letter-spacing: .1em; text-align: left;
+  padding: .5rem .8rem; border-radius: 10px; cursor: pointer; white-space: nowrap; user-select: none;
+}
+html body .site-hero .theme-opt:hover { background: var(--olive); }
+html body .site-hero .theme-opt::before { content: "\00a0\00a0"; }
+html body .site-hero .theme-opt.active { color: var(--gold-l); font-weight: 700; }
+html body .site-hero .theme-opt.active::before { content: "✓ "; }
 
 /* =====================================================
    結單提示：奶油金框長條
@@ -805,11 +822,6 @@ html[data-theme="xmas"] body::after { content:""; position:fixed; left:0; right:
       <!-- 【步驟 1：狀態與團購控制模組】 -->
       <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 space-y-5">
         <h2 class="text-lg font-bold border-b pb-2 text-slate-800">區塊一：團購控制台</h2>
-        <div id="theme-setting" class="hidden flex flex-wrap items-center gap-2 text-sm">
-          <label for="theme-select" class="font-semibold text-slate-700">網站風格（套用到所有團購）</label>
-          <select id="theme-select" onchange="saveTheme(this.value)" class="border border-slate-300 p-2 rounded-lg text-sm bg-white"></select>
-        </div>
-
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div class="space-y-2">
             <p class="text-sm text-slate-600">目前狀態：<span id="status-badge" class="font-bold">🟢 開放點餐中</span></p>
@@ -1471,10 +1483,22 @@ html[data-theme="xmas"] body::after { content:""; position:fixed; left:0; right:
       const t = Object.hasOwn(THEMES, theme) ? theme : 'classic';
       document.documentElement.dataset.theme = t;
       try { localStorage.setItem('site_theme', t); } catch (e) {}
-      const sel = document.getElementById('theme-select');
-      if (!sel.options.length) Object.entries(THEMES).forEach(([v, n]) => sel.add(new Option(n, v)));
-      sel.value = t;
+      document.querySelectorAll('.theme-opt').forEach(el => el.classList.toggle('active', el.dataset.themeValue === t));
     }
+    function toggleThemeMenu(ev) {
+      ev.stopPropagation();
+      document.getElementById('theme-menu').classList.toggle('open');
+    }
+    function closeThemeMenu() {
+      const m = document.getElementById('theme-menu');
+      if (m) m.classList.remove('open');
+    }
+    function pickTheme(theme) {
+      closeThemeMenu();
+      saveTheme(theme);
+    }
+    document.addEventListener('click', closeThemeMenu);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeThemeMenu(); });
     async function saveTheme(theme) {
       if (ROOM !== 'default') return; // 只有主團可以修改風格
       const { error } = await sb.from('settings').upsert({ key: 'site_theme', value: JSON.stringify(theme) });
@@ -2554,10 +2578,17 @@ html[data-theme="xmas"] body::after { content:""; position:fixed; left:0; right:
       const navAuthContainer = document.getElementById('nav-auth-container');
       navAuthContainer.innerHTML = `
         <button onclick="openChangePasswordModal()" class="bg-blue-700 hover:bg-blue-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">修改密碼</button>
+        ${ROOM === 'default' ? `
+        <div class="theme-dropdown">
+          <button onclick="toggleThemeMenu(event)" class="bg-blue-700 hover:bg-blue-800 px-3 py-1.5 rounded-lg text-xs font-semibold transition">切換風格 ▾</button>
+          <div id="theme-menu" class="theme-menu">
+            ${Object.entries(THEMES).map(([v, n]) => `<div class="theme-opt" data-theme-value="${v}" onclick="pickTheme('${v}')">${n}</div>`).join('')}
+          </div>
+        </div>` : ''}
         <button onclick="switchToUserView()" class="bg-rose-700 hover:bg-rose-800 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">切換前台</button>
       `;
 
-      document.getElementById('theme-setting').classList.toggle('hidden', ROOM !== 'default');
+      applyTheme(document.documentElement.dataset.theme); // 同步下拉選單的勾選狀態
       loadHistoryDates(); // 載入區塊四的歷史日期清單
       startAdminPolling(); // 進入後台畫面：開始每 5 秒自動偵測新訂單、自動刷新排序
     }
