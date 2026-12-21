@@ -855,6 +855,16 @@ html:not([data-theme="xmas"]) body .site-foot .rule { background: linear-gradien
   <script>
     try { document.documentElement.dataset.theme = localStorage.getItem('site_theme') || 'classic'; } catch (e) {}
   </script>
+  <style id="mobile-fix">
+@media screen and (max-width: 719px) {
+  /* 黑金首圖：等比例裁切，不拉伸 */
+  html:not([data-theme="xmas"]) body .site-hero { background-size: cover !important; background-position: 86% center !important; }
+  /* 區塊四：日期選單獨立一行，兩顆按鈕排在下面，避免撐寬頁面 */
+  html body #history-actions { flex-wrap: wrap; width: 100%; }
+  html body #history-date-select { flex: 1 1 100%; min-width: 0; width: 100%; }
+  html body #history-actions button { flex: 1 1 0; min-height: 40px; }
+}
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
@@ -1170,7 +1180,7 @@ html:not([data-theme="xmas"]) body .site-foot .rule { background: linear-gradien
             <h2 class="text-lg font-bold text-slate-800">區塊四：歷史資料查詢區</h2>
             <p id="history-menu-label" class="text-xs text-slate-500 mt-0.5"></p>
           </div>
-          <div class="flex items-center gap-2">
+          <div id="history-actions" class="flex items-center gap-2">
             <select id="history-date-select" onchange="loadHistoryOrders(this.value)" class="border border-slate-300 p-1.5 rounded-lg text-sm bg-white outline-none min-w-[220px]">
               <option value="">— 請選擇訂購日期 —</option>
             </select>
