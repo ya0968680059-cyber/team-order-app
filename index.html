@@ -864,7 +864,26 @@ html:not([data-theme="xmas"]) body .site-foot .rule { background: linear-gradien
   html body #history-date-select { flex: 1 1 100%; min-width: 0; width: 100%; }
   html body #history-actions button { flex: 1 1 0; min-height: 40px; }
 }
-  </style>
+  
+/* ===== 手機版防超出 ===== */
+@media screen and (max-width: 719px) {
+  /* 區塊三工具列：搜尋框一整行，下一行是勾選框和全選按鈕 */
+  html body #filter-name-input { flex: 1 1 100%; width: 100%; min-width: 0; }
+  html body div:has(> #filter-name-input):has(> label) { flex-wrap: wrap; justify-content: space-between; }
+  html body label:has(> #filter-unpaid-only) { white-space: nowrap; }
+  /* 匯出、列印三顆按鈕平均分配、文字不斷行 */
+  html body div:has(> button[onclick="exportExcel()"]) > button { flex: 1 1 auto; padding-left: 4px !important; padding-right: 4px !important; letter-spacing: 0 !important; white-space: nowrap; font-size: .85rem !important; }
+  /* 訂單卡片：姓名與金額有足夠空間，付款狀態不折行 */
+  html body #orders-container div:has(> select) { width: 100%; min-width: 0; flex-wrap: wrap; }
+  html body #orders-container button, html body #history-container button { white-space: nowrap; }
+  html body #orders-container div:has(> button[onclick^="openEditModal"]) { margin-left: auto; }
+  /* 區塊一：結單時間輸入框可縮小 */
+  html body #cutoff-time-input { min-width: 0; }
+  html body #history-filter-name { min-width: 0; flex: 1; }
+  html body #orders-container div:has(> select) > span.text-slate-500 { margin-left: auto; }
+  html body #admin-section .grid-cols-3.text-center { column-gap: 8px; }
+}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-10">
 
