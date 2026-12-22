@@ -953,6 +953,32 @@ html[data-theme="newyear"] body #user-section > .card-name::after { width:80px; 
     </div>
   </header>
 
+  <!-- 一日限定跑馬燈：只在 2026-12-23（台灣時間）顯示 -->
+  <div id="farewell-marquee" class="no-print" hidden>
+    <span>★★★系統通知：偵測到純瑋即將登出本班次~今天點餐請順便幫她加一份「祝福」，祝新旅程一路順風！★★★</span>
+  </div>
+  <style>
+    #farewell-marquee { overflow:hidden; white-space:nowrap; position:relative; z-index:25; max-width:1440px; margin:14px auto 0; padding:8px 0; background:#1f3a30; color:#f5ecd8; border-block:2px solid #c9a96a; font-weight:700; }
+    #farewell-marquee[hidden] { display:none; }
+    #farewell-marquee span { display:inline-block; padding-left:100%; animation:farewell-run 22s linear infinite; }
+    #farewell-marquee:hover span { animation-play-state:paused; }
+    #farewell-marquee:not([hidden]) ~ main #readonly-banner { margin-top:0 !important; }
+    @keyframes farewell-run { to { transform:translateX(-100%); } }
+    @media (prefers-reduced-motion:reduce) { #farewell-marquee { white-space:normal; text-align:center; } #farewell-marquee span { padding:0 12px; animation:none; } }
+    @media print { #farewell-marquee { display:none; } }
+  </style>
+  <script>
+    (function () {
+      var el = document.getElementById('farewell-marquee');
+      function check() {
+        var today = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+        el.hidden = today !== '2026-12-23';
+      }
+      check();
+      setInterval(check, 60000);
+    })();
+  </script>
+
   <main class="max-w-4xl mx-auto p-4 space-y-6">
 
     <!-- 結單唯讀提示欄 -->
