@@ -1717,7 +1717,8 @@ html[data-theme="farewell"] body #user-name-input { box-sizing:border-box; max-w
       if (!titleEl) return;
       const text = (ROOM === 'default' ? document.getElementById('room-option-default') : opt)?.innerText
         || ((ROOM === 'default') ? '團購' : `團購${ROOM}`);
-      titleEl.innerText = text;
+      // 日期後面換行，店名固定顯示在第二行
+      titleEl.innerText = text.replace('【', '\n【');
       fitRoomTitle();
     }
     function fitRoomTitle() {
@@ -1727,7 +1728,8 @@ html[data-theme="farewell"] body #user-name-input { box-sizing:border-box; max-w
       const isMobile = window.innerWidth <= 719;
       const maxSize = isMobile ? 41 : Math.min(window.innerWidth * 0.049, 62);
       const avail = isMobile ? window.innerWidth - 44 - 40 : window.innerWidth * 0.80 - 40;
-      const len = Array.from(titleEl.innerText).length;
+      // 以最長的那一行計算字級
+      const len = Math.max(...titleEl.innerText.split('\n').map(line => Array.from(line).length));
       // 每個字約佔 1.1 倍字級（含字距）
       const size = Math.max(16, Math.min(maxSize, avail / (len * 1.1)));
       box.style.fontSize = size + 'px';
